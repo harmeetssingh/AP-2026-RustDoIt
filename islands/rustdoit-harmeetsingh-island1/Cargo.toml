@@ -1,0 +1,9 @@
+[package]
+name = "rustdoit-harmeetsingh-island1"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
