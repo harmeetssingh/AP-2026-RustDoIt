@@ -1,0 +1,2 @@
+Conclusione della prima isola. Se avanza tempo iniziare la seconda isola. aggiunta della funzione che permettera all'isola di gestire l'ask clue della nave e dei vari test da eseguire. Copiare ed incollare
+il codice della isola 1 e in base alla idea dell'isola cambiare le varie funzioni
