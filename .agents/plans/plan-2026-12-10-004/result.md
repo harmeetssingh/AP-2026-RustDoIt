@@ -1,0 +1,1 @@
+Inizio creazione del cartographer. Creato l'enum contenente gli eventi che possono accadere all'interno di una partita. Creati gli enum per gestire i comandi utente. Creazione della funzione che permette di convertire un testo in un comando (la funzione è stata generata dall'IA)
