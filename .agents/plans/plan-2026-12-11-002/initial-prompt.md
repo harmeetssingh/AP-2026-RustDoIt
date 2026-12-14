@@ -1,0 +1,1 @@
+Allora controlla il codice di admirality se trovi errori, congruenze, bug, e se è conforme rispetto al protocollo, ti ho fornito i due file che ti servono, ti chiedo quindi una revisione completa ed esaustiva, inoltre commenta il codice dove serve

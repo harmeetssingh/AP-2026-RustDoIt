@@ -1,0 +1,20 @@
+[package]
+name = "admiralty"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+# The Working Group's common code (shared types, geometry, clues, messages, views, shiptrait)
+common.workspace = true
+# The WG logging crate: the root `common` crate does not re-export it
+logging.workspace = true
+# Channels between threads, no async (WG choice, Protocol §16)
+crossbeam-channel.workspace = true
+
+[dev-dependencies]
+# Property tests: random hostile games must never break the engine
+proptest.workspace = true
+
+# Inherit the lint rules defined in the root Cargo.toml
+[lints]
+workspace = true
