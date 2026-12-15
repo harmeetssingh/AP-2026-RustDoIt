@@ -2,16 +2,16 @@
 resolver = "3"
 # Each member adds their own crate here in the PR that opens it:
 # "admiralty", "cartographer", "islands/*" (from the first Island on).
-members = ["chart", "ship", "harness", "islands/rustdoit-harmeetsingh-island1", "islands/rustdoit-harmeetsingh-island2", "cartographer", "admiralty"]
+members = ["chart", "ship", "harness", "islands/*", "cartographer", "admiralty"]
 
 [workspace.package]
 edition = "2024"
 version = "0.1.0"
 
 [workspace.dependencies]
-common = { package = "ap-2026-common-code", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "db59aa3" }
-logging = { package = "ap-2026-common-code-logging", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "db59aa3" }
-crossbeam-channel = "0.5"                                                                                                              # WG choice: crossbeam + threads, no async
+common = { package = "ap-2026-common-code", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "46f6732" }
+logging = { package = "ap-2026-common-code-logging", git = "https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "46f6732" }
+crossbeam-channel = "0.5"                                                                                                                       # WG choice: crossbeam + threads, no async
 log = "0.4"
 proptest = "1"
 

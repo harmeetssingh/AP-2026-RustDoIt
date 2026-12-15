@@ -5,6 +5,10 @@ version.workspace = true
 
 [dependencies]
 common.workspace = true
+logging.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-conformance",
@@ -41,7 +41,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-clues"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-geometry",
 ]
@@ -49,12 +49,22 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-conformance"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
+dependencies = [
+ "ap-2026-common-code-clues",
+ "ap-2026-common-code-geometry",
+ "ap-2026-common-code-islandtrait",
+ "ap-2026-common-code-messages",
+ "ap-2026-common-code-shared",
+ "ap-2026-common-code-views",
+ "rand",
+ "thiserror",
+]
 
 [[package]]
 name = "ap-2026-common-code-geometry"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-shared",
  "thiserror",
@@ -63,7 +73,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-islandtrait"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-shared",
@@ -72,7 +82,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-logging"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-shared",
  "tracing",
@@ -82,7 +92,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-messages"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-geometry",
@@ -94,12 +104,12 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-shared"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 
 [[package]]
 name = "ap-2026-common-code-shiptrait"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-messages",
@@ -109,7 +119,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-views"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-geometry",
@@ -120,7 +130,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-wind"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=46f6732#46f6732263d3ec7e45df64c8f9a5037b3de39b82"
 dependencies = [
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-shared",
@@ -129,9 +139,9 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.2"
+version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "bit-set"
@@ -179,7 +189,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -298,9 +308,9 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "indexmap"
-version = "2.15.0"
+version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown",
@@ -493,6 +503,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustdoit-gill-islands"
+version = "0.1.0"
+dependencies = [
+ "ap-2026-common-code",
+ "proptest",
+]
+
+[[package]]
 name = "rustdoit-harmeetsingh-island1"
 version = "0.1.0"
 
@@ -512,6 +530,8 @@ name = "rustdoit-ship"
 version = "0.1.0"
 dependencies = [
  "ap-2026-common-code",
+ "ap-2026-common-code-logging",
+ "proptest",
 ]
 
 [[package]]
@@ -525,6 +545,14 @@ dependencies = [
  "libc",
  "linux-raw-sys",
  "windows-sys",
+]
+
+[[package]]
+name = "rustodit-lucarchive-island1"
+version = "0.1.0"
+dependencies = [
+ "ap-2026-common-code",
+ "proptest",
 ]
 
 [[package]]
@@ -566,7 +594,7 @@ checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -596,6 +624,17 @@ name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+
+[[package]]
+name = "syn"
+version = "2.0.119"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
 
 [[package]]
 name = "syn"
@@ -638,7 +677,7 @@ checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -693,21 +732,22 @@ dependencies = [
 
 [[package]]
 name = "tracing-attributes"
-version = "0.1.32"
+version = "0.1.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
+checksum = "7490cfa5ec963746568740651ac6781f701c9c5ea257c58e057f3ba8cf69e8da"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 2.0.119",
 ]
 
 [[package]]
 name = "tracing-core"
-version = "0.1.37"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
+ "once_cell",
  "valuable",
 ]
 

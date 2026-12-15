@@ -1,0 +1,16 @@
+[package]
+name = "rustdoit-gill-islands"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+# The Working Group's common code (islandtrait, clues, geometry, shared)
+common.workspace = true
+
+[dev-dependencies]
+# Property tests: random call sequences must never break the Island's contract
+proptest.workspace = true
+
+# Inherit the lint rules defined in the root Cargo.toml
+[lints]
+workspace = true
