@@ -17,7 +17,7 @@ use common::geometry::Map;
 use common::messages::api::ship::ShipChannelManager;
 use common::shiptrait::ship_trait::ShipTrait;
 
-/// RustDoIt`s ship to be traded
+/// `RustDoIt`'s ship to be traded
 pub struct RustDoItShip<T: Map + Clone + PartialEq + Send> {
     channels: ShipChannelManager<T>,
     tuning: tuning::Tuning,
