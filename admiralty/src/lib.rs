@@ -26,7 +26,7 @@ use common::shiptrait::ship_trait::ShipTrait;
 use logging::Fields;
 
 use crate::engine::{Engine, ctx};
-use crate::protocol::{Chart, TurnMode};
+use crate::protocol::{Chart, StartError, TurnMode, WelcomeMap};
 
 /// Capacity of every channel. Bounded, so a Ship that floods only fills its own channel.
 ///
@@ -70,6 +70,7 @@ pub fn channels<M: common::geometry::Map + Clone + PartialEq + Send>(capacity: u
 }
 
 /// A [`ShipMain`] that builds a WG [`ShipTrait`] Ship on its manager and runs it.
+#[must_use = "the Ship runs only when the returned closure is called"]
 pub fn ship_main<M, S>() -> ShipMain<M>
 where
     M: common::geometry::Map + Clone + PartialEq + Send + 'static,
@@ -93,16 +94,17 @@ manager is dropped, and the game runs without one.*/
 /// spawned is logged and its Ship holds.
 ///
 /// # Errors
-/// The Chart's generation error; no thread is spawned in that case.
+/// The Chart's generation error, or a map that cannot be sent
+/// ([`StartError`]); no thread is spawned in that case.
 pub fn play<C: Chart>(
     seed: Seed,
     params: &Params,
     mode: TurnMode,
-    ships: Vec<ShipMain<C::Map>>,
+    ships: Vec<ShipMain<WelcomeMap>>,
     cartographer: Option<CartographerMain>,
-) -> Result<Engine<C>, C::GenError> {
+) -> Result<Engine<C>, StartError> {
     let engine = Engine::<C>::start(seed, params, mode)?;
-    let (admiralty, mut managers, cart) = channels::<C::Map>(CHANNEL_CAPACITY);
+    let (admiralty, mut managers, cart) = channels::<WelcomeMap>(CHANNEL_CAPACITY);
     for (ship, main) in ShipId::ALL.into_iter().zip(ships) {
         let Some(manager) = managers.remove(&ship) else {
             continue;
@@ -140,13 +142,13 @@ pub fn play<C: Chart>(
 /// Same guarantees as [`play`]: it returns once the game is over.
 ///
 /// # Errors
-/// The Chart's generation error.
+/// As [`play`].
 pub fn play_on<C: Chart>(
     seed: Seed,
     params: &Params,
     mode: TurnMode,
-    admiralty: AdmiraltyEndpoints<C::Map>,
-) -> Result<Engine<C>, C::GenError> {
+    admiralty: AdmiraltyEndpoints<WelcomeMap>,
+) -> Result<Engine<C>, StartError> {
     let engine = Engine::<C>::start(seed, params, mode)?;
     Ok(transport::run(engine, admiralty))
 }

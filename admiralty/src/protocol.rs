@@ -1,14 +1,8 @@
-//! Every message, view, event and rejection comes from the WG crates
-//! (`messages`, `views`, `shared`) and is only re-exported here, so the
-//! Admiralty speaks exactly the WG protocol. What is still ours: the `Chart`
-//! interface, the mail check and the names
-//! given to the logging crate.
+//! for the `Welcome`, the mail check and the names given to the logging crate.
 
-use std::fmt::Debug;
+use std::fmt;
 
-use common::clues::Clue;
-use common::geometry::Map;
-use common::shared::{Params, Round, Seed, ShipId};
+use common::geometry::{Cell, DefaultMap, Map, MapError};
 
 pub use common::messages::harness_prelude::{
     Action, AdmiraltyToCartographer, AdmiraltyToShip, CartographerToAdmiralty, Delivered, EndReason, Letter, Outcome,
@@ -28,100 +22,50 @@ pub const MAX_CLUES: usize = 4;
 /// crate counts `char`s too, so the two agree.
 pub const MAX_CHARS: usize = 256;
 
-/* The Chart's interface (Protocol, "The Chart's interface"). The WG has no
-Chart trait yet, so this one is ours; it follows the Protocol's listing with
-four deliberate differences, all written down in the review report:
-- `apply` returns the `Report`s it caused. The Protocol says it returns
-  nothing, but a Ship sinks *inside* `apply` ("there is no sinking step"),
-  so the `Fired`/`Hit`/`Sunk` events have to come out of `apply` or they
-  would be lost;
-- `GenError` is an associated type instead of the Protocol's `GenError` enum,
-  which no WG crate publishes yet;
-- `Map` is an associated type instead of `&impl Map`, because the `Welcome`
-  needs an owned `Clone + PartialEq + Send` map (bounds of `AdmiraltyToShip`);
-- `is_sunken` and `learn` have a default body, so a Chart written before them
-  still compiles; a real Chart should implement both.
-`apply` takes only a `ValidatedAction`, which only `validate` can build, so
-an unvalidated action is never applied.*/
-/// The game world, as seen by the Admiralty.
-///
-/// The Admiralty calls it synchronously and owns it: the Chart sends nothing.
-pub trait Chart: Sized {
-    /// Proof that an action was validated. Only [`Chart::validate`] can build one.
-    type ValidatedAction: Debug;
-    /// Why generation failed.
-    type GenError: Debug;
-    /// The concrete map, copied into every `Welcome` (bounds of `AdmiraltyToShip`).
-    type Map: Map + Clone + PartialEq + Debug + Send + 'static;
+pub use common::conformance::{Chart, GenErrItem, GenError};
 
-    /// Builds the world from the game seed.
-    ///
-    /// # Errors
-    /// Parameters refused, or generation failed.
-    fn generate(seed: Seed, params: &Params) -> Result<Self, Self::GenError>;
+/// The map carried by every Admiralty → Ship message: the Chart's map copied
+/// into the WG [`DefaultMap`].
+pub type WelcomeMap = DefaultMap;
 
-    /// Checks an action without changing anything; may be called speculatively.
-    ///
-    /// # Errors
-    /// The action is illegal now (a Chart-level [`Rejection`]).
-    fn validate(&self, ship: ShipId, action: &Action) -> Result<Self::ValidatedAction, Rejection>;
+/// Admiralty → Ship messages.
+pub type ToShip = AdmiraltyToShip<WelcomeMap>;
 
-    /// Applies a validated action and returns the reports it caused. Cannot fail.
-    ///
-    /// Legality is judged at application time, so the Admiralty calls it right
-    /// after [`Chart::validate`], with nothing in between.
-    fn apply(&mut self, action: Self::ValidatedAction) -> Vec<Report>;
-
-    /// Ends the round: the round number advances and the Islands take their turn.
-    fn advance_round(&mut self) -> Vec<Report>;
-
-    /// Tells the Chart that `to` received `clues` in a letter relayed by the
-    /// Admiralty (Protocol, "The Chart's interface": `learn`).
-    ///
-    /// The Protocol does not say what the Chart does with them (the clues may
-    /// be lies); the Admiralty only promises to call it once per delivered
-    /// letter that carries clues, at the end of the round, in conflict order.
-    /// The default does nothing.
-    fn learn(&mut self, to: ShipId, clues: &[Clue]) {
-        let _ = (to, clues);
-    }
-
-    /// What `ship` is permitted to see. Pure, may be called at will.
-    ///
-    /// A Chart may return `None` or a view with [`ShipStatus::Sunk`] for a
-    /// sunk Ship: the Admiralty asks [`Chart::is_sunken`] to tell them apart.
-    fn view_for(&self, ship: ShipId) -> Option<ShipView>;
-
-    /// Whether `ship` is out of the game: sunk, or not a Ship of this game.
-    ///
-    /// The default reads [`Chart::view_for`]: `None`, or a view whose status is
-    /// [`ShipStatus::Sunk`], means sunk.
-    fn is_sunken(&self, ship: ShipId) -> bool {
-        self.view_for(ship)
-            .is_none_or(|view| matches!(view.ship_status, ShipStatus::Sunk { .. }))
-    }
-
-    /// What a spectator sees: everything.
-    fn spectator_view(&self) -> SpectatorView;
-
-    /// `Some` once the game is over (correct declaration, round cap, nobody afloat).
-    fn outcome(&self) -> Option<Outcome>;
-
-    /// The parameters the world was generated with.
-    fn params(&self) -> Params;
-
-    /// The public map, fixed for the whole game.
-    fn map(&self) -> &Self::Map;
-
-    /// The wind seed: never the seed the world was generated from.
-    fn weather_seed(&self) -> Seed;
-
-    /// The round being played (rounds are numbered from 1).
-    fn round(&self) -> Round;
+/// Why a game could not start.
+#[derive(Debug, PartialEq, Eq)]
+pub enum StartError {
+    /// The Chart could not generate the world.
+    Generation(GenError),
+    /// The Chart's map is not a complete hexagon, so it cannot be copied into
+    /// a [`WelcomeMap`] (see [`welcome_map`]).
+    Map(MapError),
 }
 
-/// Admiralty → Ship messages for Chart `C`.
-pub type ToShip<C> = AdmiraltyToShip<<C as Chart>::Map>;
+impl fmt::Display for StartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            StartError::Generation(e) => write!(f, "generation failed: {e}"),
+            StartError::Map(e) => write!(f, "the chart's map cannot be sent: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for StartError {}
+
+/// Copies `map` into a [`WelcomeMap`]: same radius, same terrain on every cell.
+///
+/// Never panics; reads each cell of the hexagon once.
+///
+/// # Errors
+/// The WG [`MapError`] if `map` is not complete: a cell of its hexagon with no
+/// terrain, or a radius the `DefaultMap` refuses.
+pub fn welcome_map(map: &impl Map) -> Result<WelcomeMap, MapError> {
+    let radius = map.radius();
+    let cells = Cell { q: 0, r: 0 }
+        .disc(radius)
+        .filter_map(|cell| map.terrain(cell).map(|terrain| (cell, terrain)));
+    DefaultMap::try_new(radius, cells)
+}
 
 /* The first broken limit wins: letters, then clues, then characters.
 `chars().nth(MAX_CHARS)` counts characters, not bytes, and stops at the first extra one.*/
@@ -155,7 +99,7 @@ pub fn mail_within_limits(outbox: &[Letter]) -> bool {
     check_mail(outbox).is_ok()
 }
 
-/* Names for the WG logging crate, which asks for conversion functions instead
+/* Names for the logging crate, which asks for conversion functions instead
 of hand-typed strings. `Action` is `#[non_exhaustive]`: a future variant is
 named "Other" instead of breaking the build.*/
 /// The name of an action, for `Fields::action`.

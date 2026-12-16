@@ -5,7 +5,7 @@
 
 use common::shared::{Params, Round, Seed, ShipId};
 
-use crate::protocol::{Action, Chart, Letter, Report, TurnMode};
+use crate::protocol::{Action, Chart, GenError, Letter, Report, TurnMode};
 
 /// An action as applied (a late, silent or refused Ship is recorded as `Hold`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -68,9 +68,10 @@ pub fn deliverable<C: Chart>(chart: &C, from: ShipId, to: ShipId) -> bool {
 }
 
 /*Regenerates the Chart from the seed and repeats the engine's calls in the
-same order: every applied action (`validate` then `apply`), then
-`advance_round` unless an action ended the game, then `learn` for every
-delivered letter. A refused action is skipped instead of panicking, so a
+same order: every applied action (`validate` then `apply`; after an action
+that ends the game nothing more is applied), then `advance_round`, whose
+events are the only record of the round, then `learn` for every delivered
+letter. A refused action is skipped instead of panicking, so a
 divergence shows up as different reports.*/
 /// Replays `record` on a fresh Chart and returns the reports of every round.
 ///
@@ -78,21 +79,16 @@ divergence shows up as different reports.*/
 ///
 /// # Errors
 /// The Chart's generation error.
-pub fn replay<C: Chart>(record: &GameRecord) -> Result<Reports, C::GenError> {
+pub fn replay<C: Chart>(record: &GameRecord) -> Result<Reports, GenError> {
     let mut chart = C::generate(record.seed, &record.params)?;
     let mut out = Vec::new();
     for round in &record.rounds {
-        let mut reports = Vec::new();
-        let mut over = false;
         for a in &round.applied {
             if let Ok(v) = chart.validate(a.ship, &a.action) {
-                reports.extend(chart.apply(v));
+                chart.apply(v);
             }
-            over = chart.outcome().is_some();
         }
-        if !over {
-            reports.extend(chart.advance_round());
-        }
+        let reports = chart.advance_round();
         for (from, letter) in &round.letters {
             if !letter.clues.is_empty() && deliverable(&chart, *from, letter.to) {
                 chart.learn(letter.to, &letter.clues);

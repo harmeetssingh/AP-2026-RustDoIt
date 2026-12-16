@@ -15,14 +15,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use common::geometry::MapError;
 use common::shared::{Params, Round, Seed, ShipId, TurnToken};
 use logging::{Fields, GameScope, LogContext, Source};
 
 use crate::conflict_order::{base_order, round_order};
 use crate::protocol::{
     Action, AdmiraltyToCartographer, AdmiraltyToShip, Chart, Delivered, EndReason, Event, Letter, Outcome, Rejection,
-    Relayed, Report, ShipToAdmiralty, ToShip, TurnMode, action_name, check_mail, end_reason_name, mail_refused_name,
-    rejection_name,
+    Relayed, Report, ShipToAdmiralty, StartError, ToShip, TurnMode, WelcomeMap, action_name, check_mail,
+    end_reason_name, mail_refused_name, rejection_name, welcome_map,
 };
 use crate::record::{Applied, GameRecord, RoundRecord, deliverable};
 
@@ -30,9 +31,9 @@ use crate::record::{Applied, GameRecord, RoundRecord, deliverable};
 ///
 /// Ship messages never carry the turn mode; only the Cartographer's do.
 #[derive(Debug)]
-pub enum Outgoing<C: Chart> {
+pub enum Outgoing {
     /// To one Ship.
-    Ship(ShipId, ToShip<C>),
+    Ship(ShipId, ToShip),
     /// To the Cartographer, if there is one.
     Cartographer(AdmiraltyToCartographer),
 }
@@ -94,6 +95,7 @@ struct RoundState {
 /// Ship submits.
 pub struct Engine<C: Chart> {
     chart: C,
+    map: WelcomeMap,
     base: [u8; 6],
     mode: TurnMode,
     told: BTreeSet<ShipId>,
@@ -117,22 +119,28 @@ impl<C: Chart> fmt::Debug for Engine<C> {
 
 impl<C: Chart> Engine<C> {
     /*Construction. `start` generates the world; `with_chart` takes one already
-    made (used by tests). The seed is stored only in the record, never logged.*/
+    made (used by tests). The seed is stored only in the record, never logged.
+    The map is copied here, once: it is fixed for the whole game.*/
     /// Generates the world from `seed` and prepares a game in `mode`.
     ///
     /// # Errors
-    /// The Chart's generation error.
-    pub fn start(seed: Seed, params: &Params, mode: TurnMode) -> Result<Self, C::GenError> {
-        let chart = C::generate(seed, params)?;
-        Ok(Self::with_chart(chart, seed, mode))
+    /// The Chart's generation error, or a map that cannot be copied into the
+    /// `Welcome` ([`StartError`]).
+    pub fn start(seed: Seed, params: &Params, mode: TurnMode) -> Result<Self, StartError> {
+        let chart = C::generate(seed, params).map_err(StartError::Generation)?;
+        Self::with_chart(chart, seed, mode).map_err(StartError::Map)
     }
 
     /// Wraps a Chart already generated from `seed`.
-    #[must_use]
-    pub fn with_chart(chart: C, seed: Seed, mode: TurnMode) -> Self {
+    ///
+    /// # Errors
+    /// The Chart's map is not a complete hexagon ([`welcome_map`]).
+    pub fn with_chart(chart: C, seed: Seed, mode: TurnMode) -> Result<Self, MapError> {
         let params = chart.params();
-        Self {
+        let map = welcome_map(chart.map())?;
+        Ok(Self {
             chart,
+            map,
             base: base_order(seed),
             mode,
             told: BTreeSet::new(),
@@ -141,7 +149,7 @@ impl<C: Chart> Engine<C> {
             record: GameRecord::new(seed, params),
             history: Vec::new(),
             scope: Some(GameScope::new()),
-        }
+        })
     }
 
     /*Read-only accessors and the mode switch. A new mode only takes effect at
@@ -187,7 +195,7 @@ impl<C: Chart> Engine<C> {
     seed. Never the game seed: with it a Ship could regenerate the world.*/
     /// The `Welcome` for every Ship.
     #[must_use]
-    pub fn welcomes(&self) -> Vec<(ShipId, ToShip<C>)> {
+    pub fn welcomes(&self) -> Vec<(ShipId, ToShip)> {
         ShipId::ALL
             .into_iter()
             .map(|ship| {
@@ -197,7 +205,7 @@ impl<C: Chart> Engine<C> {
                         ship,
                         roster: ShipId::ALL.to_vec(),
                         params: self.chart.params(),
-                        map: self.chart.map().clone(),
+                        map: self.map.clone(),
                         weather_seed: self.chart.weather_seed(),
                     },
                 )
@@ -252,7 +260,7 @@ impl<C: Chart> Engine<C> {
     sunk Ship, a Ship not in the order, or one already done.*/
     /// `RoundOpen` for `ship`, with a token made from `nonce` (the transport
     /// draws it so the Ships cannot guess it). `None` if `ship` is not in this round.
-    pub fn open_for(&mut self, ship: ShipId, deadline_ms: u32, nonce: u64) -> Option<ToShip<C>> {
+    pub fn open_for(&mut self, ship: ShipId, deadline_ms: u32, nonce: u64) -> Option<ToShip> {
         if !self.in_game(ship) {
             return None;
         }
@@ -286,7 +294,7 @@ impl<C: Chart> Engine<C> {
     /// Never panics, whatever the submission contains. Ignored if the game is
     /// over, the Ship is not in the round, or its turn is already done.
     /// Returns the `GameOver`s of Ships that sank because of this action.
-    pub fn submit(&mut self, ship: ShipId, submission: Option<ShipToAdmiralty>) -> Vec<Outgoing<C>> {
+    pub fn submit(&mut self, ship: ShipId, submission: Option<ShipToAdmiralty>) -> Vec<Outgoing> {
         let Some(state) = self.current.as_mut() else {
             return Vec::new();
         };
@@ -353,7 +361,7 @@ impl<C: Chart> Engine<C> {
     each action: new sinkings get their `GameOver`, and an outcome stops the round.
     `submitted`: the action passed the Admiralty's checks, so it counts as
     accepted if the Chart takes it.*/
-    fn apply(&mut self, ship: ShipId, action: Action, submitted: bool) -> Vec<Outgoing<C>> {
+    fn apply(&mut self, ship: ShipId, action: Action, submitted: bool) -> Vec<Outgoing> {
         let mut out = Vec::new();
         let Some(round) = self.round() else {
             return out;
@@ -376,7 +384,7 @@ impl<C: Chart> Engine<C> {
             }
         };
         if let Some(v) = validated {
-            let reports = self.chart.apply(v);
+            self.chart.apply(v);
             logging::trace(
                 ctx(Some(round), Some(ship)),
                 Fields {
@@ -388,7 +396,6 @@ impl<C: Chart> Engine<C> {
             if let Some(state) = self.current.as_mut() {
                 state.record.applied.push(Applied { ship, action: played });
             }
-            self.dispatch(reports);
         }
         out.extend(self.sinkings());
         if self.chart.outcome().is_some() {
@@ -416,7 +423,7 @@ impl<C: Chart> Engine<C> {
     /*A Ship has sunk when the Chart says so (`is_sunken`). Each one gets a
     single `GameOver { Sunk }`, right away; `told` makes sure it is the last
     message it ever receives.*/
-    fn sinkings(&mut self) -> Vec<Outgoing<C>> {
+    fn sinkings(&mut self) -> Vec<Outgoing> {
         let round = self.round().unwrap_or_else(|| self.chart.round());
         let sunk: Vec<ShipId> = ShipId::ALL
             .into_iter()
@@ -459,26 +466,26 @@ impl<C: Chart> Engine<C> {
         }
     }
 
-    /*The end of a round, in the Protocol's order of business: `advance_round`
-    (skipped when an action already ended the game: "every Action processing
-    stops", Protocol "Conflict order"), new sinkings, delivery of the letters
+    /*The end of a round, in the Protocol's order of business: `advance_round`,
+    called even when an action already ended the game (no more action is
+    applied then, "every Action processing stops", Protocol "Conflict order"),
+    because its events are the only record of the round, the declaration
+    included; new sinkings, delivery of the letters
     (with `Chart::learn`), one `RoundResult` per Ship still afloat, the
     Cartographer's state, then the final `GameOver`s.*/
     /// Ends the round: `advance_round`, results, letters, `GameOver`s, Cartographer state.
     ///
     /// Sunk Ships get no `RoundResult` (they already had their `GameOver`).
     /// Does nothing if no round is open.
-    pub fn finish_round(&mut self) -> Vec<Outgoing<C>> {
+    pub fn finish_round(&mut self) -> Vec<Outgoing> {
         let mut out = Vec::new();
         if self.current.is_none() {
             return out;
         }
         let stopped = self.over;
-        if !stopped {
-            let reports = self.chart.advance_round();
-            self.dispatch(reports);
-            out.extend(self.sinkings());
-        }
+        let reports = self.chart.advance_round();
+        self.dispatch(reports);
+        out.extend(self.sinkings());
         let Some(mut state) = self.current.take() else {
             return out;
         };

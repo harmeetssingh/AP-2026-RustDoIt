@@ -38,7 +38,7 @@ use logging::Fields;
 
 use crate::engine::{Engine, Outgoing, ctx};
 use crate::protocol::{
-    AdmiraltyToShip, CartographerToAdmiralty, Chart, ShipToAdmiralty, ToShip, TurnMode, command_name,
+    AdmiraltyToShip, CartographerToAdmiralty, Chart, ShipToAdmiralty, ToShip, TurnMode, WelcomeMap, command_name,
 };
 
 /*Token nonces. `RandomState` draws its keys from the operating system once per
@@ -75,8 +75,8 @@ struct Control {
 
 /*Everything `run` carries around, so the helpers take one argument instead of six.
 `dead`: Ships whose channel disconnected; they are never written to or waited for again.*/
-struct Wires<C: Chart> {
-    links: BTreeMap<ShipId, AdmiraltyToShipChannel<C::Map>>,
+struct Wires {
+    links: BTreeMap<ShipId, AdmiraltyToShipChannel<WelcomeMap>>,
     cart: Option<AdmiraltyToCartographerChannel>,
     dead: BTreeSet<ShipId>,
     control: Control,
@@ -101,7 +101,7 @@ Ship at a time, in the same order.*/
 /// Never panics on anything a Ship or the Cartographer sends, and returns once
 /// the Chart reports an outcome or the round cap is reached. While the
 /// Cartographer keeps the game paused, it waits for its next command.
-pub fn run<C: Chart>(mut engine: Engine<C>, endpoints: AdmiraltyEndpoints<C::Map>) -> Engine<C> {
+pub fn run<C: Chart>(mut engine: Engine<C>, endpoints: AdmiraltyEndpoints<WelcomeMap>) -> Engine<C> {
     let mut w = Wires {
         links: endpoints.ships,
         cart: Some(endpoints.cartographer),
@@ -182,7 +182,7 @@ pub fn run<C: Chart>(mut engine: Engine<C>, endpoints: AdmiraltyEndpoints<C::Map
 
 /*Reads the commands already waiting, without blocking. Without this a Pause
 sent between two rounds would only be seen while the next round collects.*/
-fn poll_commands<C: Chart>(engine: &mut Engine<C>, w: &mut Wires<C>) {
+fn poll_commands<C: Chart>(engine: &mut Engine<C>, w: &mut Wires) {
     loop {
         let Some(link) = w.cart.as_ref() else { return };
         match link.rx.try_recv() {
@@ -203,7 +203,7 @@ fn poll_commands<C: Chart>(engine: &mut Engine<C>, w: &mut Wires<C>) {
 
 /*While paused, the only thing to wait for is the Cartographer. If it goes
 away, nobody can resume the game, so it resumes by itself.*/
-fn wait_while_paused<C: Chart>(engine: &mut Engine<C>, w: &mut Wires<C>) {
+fn wait_while_paused<C: Chart>(engine: &mut Engine<C>, w: &mut Wires) {
     while w.control.paused {
         let Some(link) = w.cart.as_ref() else {
             w.control.paused = false;
@@ -229,7 +229,7 @@ answers at once with `try_send`, never blocking. The command is logged by
 name only: `SetMode` must not reveal the mode.*/
 fn command<C: Chart>(
     engine: &mut Engine<C>,
-    w: &mut Wires<C>,
+    w: &mut Wires,
     cmd: &CartographerToAdmiralty,
     expected: Option<&mut BTreeSet<ShipId>>,
 ) {
@@ -291,7 +291,7 @@ otherwise keep this loop alive past the deadline, for ever (Protocol,
 "Hostile input": a bad behaviour must never stop the game).*/
 fn collect<C: Chart>(
     engine: &mut Engine<C>,
-    w: &mut Wires<C>,
+    w: &mut Wires,
     mut expected: BTreeSet<ShipId>,
     round: Round,
     deadline_ms: u32,
@@ -360,12 +360,7 @@ fn collect<C: Chart>(
 
 /*At the deadline: a submission already waiting still counts. Reads each
 expected Ship's queue once, at most as many messages as are there now.*/
-fn sweep<C: Chart>(
-    w: &Wires<C>,
-    expected: &BTreeSet<ShipId>,
-    round: Round,
-    got: &mut BTreeMap<ShipId, ShipToAdmiralty>,
-) {
+fn sweep(w: &Wires, expected: &BTreeSet<ShipId>, round: Round, got: &mut BTreeMap<ShipId, ShipToAdmiralty>) {
     for &s in expected {
         let Some(l) = w.links.get(&s) else { continue };
         for _ in 0..l.rx.len() {
@@ -399,7 +394,7 @@ fn accept(ship: ShipId, msg: ShipToAdmiralty, round: Round, got: &mut BTreeMap<S
 Full channel: dropped, except `GameOver` (waits up to one deadline).
 Disconnected: the Ship is marked dead (logged once). A Ship that only stopped
 writing is still written to, so it can still get its `GameOver`.*/
-fn send_ship<C: Chart>(w: &mut Wires<C>, ship: ShipId, msg: ToShip<C>) -> bool {
+fn send_ship(w: &mut Wires, ship: ShipId, msg: ToShip) -> bool {
     let Some(link) = w.links.get(&ship) else {
         return false;
     };
@@ -442,7 +437,7 @@ fn send_ship<C: Chart>(w: &mut Wires<C>, ship: ShipId, msg: ToShip<C>) -> bool {
 /*Delivers what the engine produced: to Ships through `send_ship`, to the
 Cartographer with `try_send` (a full channel drops the state, a closed one
 removes the Cartographer).*/
-fn deliver<C: Chart>(w: &mut Wires<C>, out: Vec<Outgoing<C>>) {
+fn deliver(w: &mut Wires, out: Vec<Outgoing>) {
     for o in out {
         match o {
             Outgoing::Ship(ship, msg) => {
