@@ -10,6 +10,7 @@ pub mod logbook;
 pub mod lookout;
 pub mod memory;
 pub mod phrases;
+#[cfg(test)]
 mod test_utils;
 pub mod tuning;
 

@@ -32,7 +32,7 @@ impl Default for Tuning {
             pause_after_refusal: 15,
             mooring_pause: 3,
             alert_extra: 1,
-            rocks_forbidden: true,  //true for the fair
+            rocks_forbidden: true, //true for the fair
         }
     }
 }
