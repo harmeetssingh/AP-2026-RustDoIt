@@ -1,4 +1,5 @@
 //! A small fake Chart and scripted Ships for the Admiralty's tests, on the types.
+//!
 //! Rules of the fake: Ship `i` starts at `(10·i, 0)` with 2 hull points; a
 //! move must go to a free neighbour; a bombard deals 1 damage at any range;
 //! the Treasure is at Ship 0's start, so `Declare` by Ship 0 (if it has not
@@ -24,7 +25,7 @@ use common::shared::{Params, Round, Seed, ShipId, TurnToken};
 use common::views::{EntityId, KeyedSource, ShipStatus};
 use crossbeam_channel::Sender;
 
-/// One value per Ship id, for the WG `KeyedSource` views.
+/// One value per Ship id, for the `KeyedSource` views.
 #[derive(Debug)]
 pub struct Table<V> {
     rows: Vec<Option<V>>,

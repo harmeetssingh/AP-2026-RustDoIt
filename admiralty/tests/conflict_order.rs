@@ -1,4 +1,9 @@
-//! Tests for `conflict_order.rs`.
+//! Tests for `conflict_order.rs`: the order in which Ships act in a round
+//! - `splitmix64` must give the reference values, so every group gets the
+//!   same numbers from the same seed;
+//! - `base_order` must be a permutation, deterministic, and equal to an
+//!   independent reference (all 720 permutations listed the slow way);
+//! - `round_order` must rotate left by one each round, then skip sunk Ships.
 
 use std::collections::BTreeSet;
 
@@ -20,6 +25,7 @@ fn all_permutations() -> Vec<[u8; 6]> {
     }
 }
 
+/// The full order of `round`, with every Ship afloat.
 fn order(base: [u8; 6], round: u32) -> Vec<u8> {
     round_order(base, round, |_| true).collect()
 }
@@ -42,12 +48,15 @@ fn splitmix_reference_values() {
     assert_eq!(splitmix64(0x9E37_79B9_7F4A_7C15), 0x6E78_9E6A_A1B9_65F4);
 }
 
+// `splitmix64` is a `const fn`: this would not compile if it stopped being one.
 #[test]
 fn splitmix_is_usable_in_const() {
     const X: u64 = splitmix64(0);
     assert_eq!(X, splitmix64(0));
 }
 
+// Tests run in debug mode, where an arithmetic overflow panics: this proves
+// that the `wrapping_*` operations are used everywhere.
 #[test]
 fn splitmix_does_not_overflow_at_extremes() {
     for x in [u64::MAX, u64::MAX - 1, 1 << 63] {
@@ -67,6 +76,8 @@ fn base_order_vectors() {
     assert_eq!(base_order(u64::MAX), [3, 2, 1, 0, 5, 4]);
 }
 
+// The rank is `splitmix64(seed ^ TAG) % 720`, and rank `k` must be the
+// `k`-th permutation in lexicographic order.
 #[test]
 fn base_order_matches_lexicographic_reference() {
     let perms = all_permutations();
@@ -86,6 +97,7 @@ fn base_order_is_always_a_permutation() {
     }
 }
 
+// No permutation is impossible: 100 000 seeds are enough to hit all 720.
 #[test]
 fn all_720_orders_are_reachable() {
     let seen: BTreeSet<[u8; 6]> = (0..100_000u64).map(base_order).collect();
@@ -116,12 +128,23 @@ fn round_one_is_the_base_order() {
     assert_eq!(order(b, 1), b);
 }
 
+// base_order(42) = [2, 3, 1, 4, 5, 0]: round 2 rotates it by one, round 7 by
+// six (back to the start), round 3 by two, then Ship 2 is left out.
 #[test]
 fn round_order_vectors() {
     let b = base_order(42);
     assert_eq!(order(b, 2), [3, 1, 4, 5, 0, 2]);
     assert_eq!(order(b, 7), [2, 3, 1, 4, 5, 0]);
     assert_eq!(round_order(b, 3, |s| s != 2).collect::<Vec<_>>(), [1, 4, 5, 0, 3]);
+}
+
+#[test]
+fn protocol_example_rotates_as_written() {
+    // The example of the Protocol ("Conflict order"), with its own base.
+    let base = [3, 5, 0, 2, 1, 4];
+    assert_eq!(order(base, 1), [3, 5, 0, 2, 1, 4]);
+    assert_eq!(order(base, 2), [5, 0, 2, 1, 4, 3]);
+    assert_eq!(order(base, 3), [0, 2, 1, 4, 3, 5]);
 }
 
 #[test]
@@ -155,6 +178,7 @@ fn each_ship_is_first_once_every_six_rounds() {
     }
 }
 
+// Rounds start at 1; a round 0 must not underflow (`saturating_sub`).
 #[test]
 fn round_zero_is_treated_as_round_one() {
     let b = base_order(11);
@@ -185,12 +209,34 @@ fn sunk_ships_are_skipped_and_the_rest_keep_their_order() {
 
 #[test]
 fn rotation_happens_before_filtering() {
-    // With Ship x sunk, the Ship after x in the full list does not inherit x's turn
-    // as first: the rotation is on all six, then x is removed.
+    // The rotation is on all six Ships, then the sunk ones are removed, so a
+    // sinking never shifts the turn of the others.
+    //
+    // (The old version of this test used round 2, where rotating first and
+    // filtering first give the same list, so it could not tell them apart.
+    // Round 3 does: filtering first would give [4, 5, 0, 2, 1].)
+    let b = base_order(42);
+    assert_eq!(b, [2, 3, 1, 4, 5, 0]);
+    let sunk = 3;
+    let r3: Vec<u8> = round_order(b, 3, |s| s != sunk).collect();
+    // Full round 3: [1, 4, 5, 0, 2, 3]; without Ship 3:
+    assert_eq!(r3, [1, 4, 5, 0, 2]);
+    // What "filter, then rotate" would give: must differ.
+    let mut filtered_first: Vec<u8> = b.into_iter().filter(|&s| s != sunk).collect();
+    filtered_first.rotate_left(2);
+    assert_eq!(filtered_first, [4, 5, 0, 2, 1]);
+    assert_ne!(r3, filtered_first);
+}
+
+#[test]
+fn the_first_slot_of_a_sunk_ship_passes_to_the_next_in_the_full_list() {
+    // In the round where the sunk Ship would have been first, the next Ship
+    // of the full (rotated) list goes first; every other round is unchanged.
     let b = base_order(42); // [2, 3, 1, 4, 5, 0]
-    let sunk = b[1]; // 3
-    let r2: Vec<u8> = round_order(b, 2, |s| s != sunk).collect();
-    assert_eq!(r2, [1, 4, 5, 0, 2]);
+    let sunk = 3; // first in round 2
+    assert_eq!(round_order(b, 2, |s| s != sunk).next(), Some(1));
+    assert_eq!(round_order(b, 3, |s| s != sunk).next(), Some(1));
+    assert_eq!(round_order(b, 4, |s| s != sunk).next(), Some(4));
 }
 
 #[test]
@@ -204,6 +250,21 @@ fn single_ship_afloat_is_always_alone() {
     for round in 1..10 {
         assert_eq!(round_order(b, round, |s| s == 5).collect::<Vec<_>>(), [5]);
     }
+}
+
+#[test]
+fn the_filter_is_asked_about_every_ship_once() {
+    // `afloat` sees the six real ids and nothing else, once per round.
+    let b = base_order(31);
+    let asked = std::cell::RefCell::new(Vec::new());
+    let _: Vec<u8> = round_order(b, 4, |s| {
+        asked.borrow_mut().push(s);
+        true
+    })
+    .collect();
+    let mut asked = asked.into_inner();
+    asked.sort_unstable();
+    assert_eq!(asked, [0, 1, 2, 3, 4, 5]);
 }
 
 #[test]
