@@ -325,7 +325,7 @@ fn stale_token_and_wrong_round() {
         outbox: vec![letter(3, "from the future")],
     });
     out.extend(e.submit(ShipId(2), early));
-    assert!(rejections(&out).is_empty(), "rejections travel in the RoundResult");
+    assert_eq!(rejections(&out), vec![], "rejections travel in the RoundResult");
     for s in ShipId::ALL {
         out.extend(e.submit(s, None));
     }
@@ -449,7 +449,7 @@ fn mail_limits_count_characters_and_reject_the_whole_submission() {
             .filter(|d| d.from == ShipId(0))
             .count();
         if ok {
-            assert!(rejections(&out).is_empty());
+            assert_eq!(rejections(&out), vec![]);
             assert_eq!(last, Some(Action::Declare));
             assert_eq!(delivered, sent, "every letter within the limits is delivered");
         } else {
@@ -644,7 +644,7 @@ fn letters_carry_the_real_sender_and_undeliverable_ones_are_dropped() {
     let mut senders: Vec<(u8, &str)> = to2.iter().map(|d| (d.from.0, d.text.as_str())).collect();
     senders.sort_unstable();
     assert_eq!(senders, [(1, "go north"), (3, "hello")]);
-    assert!(inbox_of(1).is_empty(), "a letter to oneself is dropped");
+    assert_eq!(inbox_of(1), vec![], "a letter to oneself is dropped");
     // Only the delivered Clue reaches `Chart::learn`, for its recipient.
     assert_eq!(e.chart().learned, vec![(2, ShipId(2), vec![clue])]);
 }
@@ -674,13 +674,13 @@ fn a_letter_to_a_ship_sunk_this_round_is_dropped() {
     }
     let out = e.finish_round();
     assert!(e.chart().sunk.contains_key(&ShipId(4)), "Ship 4 sank this round");
-    assert!(e.chart().learned.is_empty(), "no Clue is learned by a wreck");
+    assert_eq!(e.chart().learned, vec![], "no Clue is learned by a wreck");
     for o in &out {
         if let Outgoing::Ship(_, AdmiraltyToShip::RoundResult { inbox, .. }) = o {
-            assert!(inbox.is_empty());
+            assert_eq!(*inbox, vec![]);
         }
         if let Outgoing::Cartographer(admiralty::protocol::AdmiraltyToCartographer::State { letters, .. }) = o {
-            assert!(letters.is_empty(), "the Cartographer is not told of a dropped letter");
+            assert_eq!(*letters, vec![], "the Cartographer is not told of a dropped letter");
         }
     }
 }
@@ -723,7 +723,7 @@ fn correct_declaration_stops_the_round() {
             }
         ));
     }
-    assert!(e.begin_round().is_empty());
+    assert_eq!(e.begin_round(), vec![]);
 }
 
 /// The final `GameOver` carries the Chart's outcome.
@@ -793,7 +793,7 @@ fn nothing_is_sent_after_the_game_is_over() {
     }
     e.finish_round();
     assert!(e.is_over());
-    assert!(e.begin_round().is_empty());
+    assert_eq!(e.begin_round(), vec![]);
     assert_eq!(e.round(), None);
     for s in ShipId::ALL {
         assert!(e.open_for(s, 50, 1).is_none());
