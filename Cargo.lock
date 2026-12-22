@@ -496,10 +496,16 @@ dependencies = [
 [[package]]
 name = "rustdoit-harmeetsingh-island1"
 version = "0.1.0"
+dependencies = [
+ "ap-2026-common-code",
+]
 
 [[package]]
 name = "rustdoit-harmeetsingh-island2"
 version = "0.1.0"
+dependencies = [
+ "ap-2026-common-code",
+]
 
 [[package]]
 name = "rustdoit-harness"
