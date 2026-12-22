@@ -34,5 +34,5 @@ rustdoit-ship = { git = "https://github.com/lucarchive/AP-2026-RustDoIt", rev = 
 
 ## Customer support
 
-Open an issue with the **Customer support (Ship)** template
-(label `customer-support`).
+Open an issue with the **Ship Support (RustDoIt)** template
+(labels `bug` and `ship`).

@@ -6,6 +6,7 @@
 /islands/lucarchive-*/         @lucarchive
 /islands/TommasoCattelan-*/    @TommasoCattelan
 /islands/Majheaale-*/          @Majheaale
+/islands/gill-islands/         @Majheaale
 /islands/hs824393-*/           @hs824393
 /.github/                      @lucarchive
 /Cargo.toml                    @lucarchive

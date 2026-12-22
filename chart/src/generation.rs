@@ -20,8 +20,7 @@ use common::clues::Clue;
 use common::geometry::{Cell, DefaultMap, Terrain};
 use common::shared::{IslandId, Params, Seed};
 
-// delete after the wg merges the conformance branch
-use crate::wg::{GenErrItem, GenError};
+use common::conformance::{GenErrItem, GenError};
 
 mod clues;
 mod hazards;

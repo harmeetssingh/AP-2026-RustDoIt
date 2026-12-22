@@ -1,0 +1,74 @@
+# Written with AI help
+name: Ship Support (RustDoIt)
+description: Report a problem with the RustDoIt ship.
+title: "[Ship]: "
+labels: ["bug", "ship"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for using our ship! Please fill in this form so we can find the problem.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - Doesn't build
+        - Thread panicked
+        - Missed deadline (forced Hold)
+        - Action rejected
+        - Strange behaviour
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What happened, what you expected, at which round, and with which harness.
+      placeholder: |
+        At round 42 the ship held for 5 rounds next to an island.
+        I expected it to moor.
+        Harness: our own, from the main branch of our repo.
+    validations:
+      required: true
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: Game setup and versions
+      description: We need these to replay your game.
+      value: |
+        - Seed:
+        - Params (with round_deadline_ms):
+        - TurnMode:
+        - Our ShipId:
+        - RustDoIt commit:
+        - Common Code rev:
+        - rustc --version:
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or backtrace
+      description: Paste them here. They are shown as plain text.
+      render: text
+
+  - type: textarea
+    id: log-file
+    attributes:
+      label: Log file
+      description: If the log is long, drag and drop the .log file here.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: Common Code and the logging crate are on the same rev.
+        - label: I tested with a realistic round_deadline_ms or with --release.
+        - label: I tried the latest main of RustDoIt.

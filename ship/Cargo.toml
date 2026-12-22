@@ -9,6 +9,11 @@ logging.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+# The group's islands that implement `common::islandtrait::island::Island` (spec v1.5 D5).
+rustdoit-gill-islands = { path = "../islands/gill-islands" }
+rustodit-lucarchive-island1 = { path = "../islands/lucarchive-island1" }
+rustdoit-tommasocattelan-granny = { path = "../islands/tommasocattelan-granny" }
+rustdoit-tommasocattelan-mother-in-law = { path = "../islands/tommasocattelan-mother-in-law" }
 
 [lints]
 workspace = true

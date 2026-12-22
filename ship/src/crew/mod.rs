@@ -5,6 +5,9 @@ pub mod digger;
 pub mod navigator;
 
 use crate::bridge::stopwatch::Stopwatch;
+use crate::compute::routes::Arrivals;
+use crate::memory::Memory;
+use crate::memory::sea_map::Ci;
 use common::geometry::Map;
 use common::messages::harness_prelude::Action;
 use common::shared::{IslandId, Round, ShipId};
@@ -123,18 +126,18 @@ impl Proposal {
 pub struct Context<'a> {
     /// Current round
     pub round: Round,
+    /// Earliest arrival times from our cell, computed once per round
+    pub arrivals: &'a Arrivals,
     /// Round stopwatch
     pub stopwatch: &'a Stopwatch,
-    // TODO stub: add `pub arrivals: &'a Arrivals` once compute::routes is implemented
 }
 
 /// Crew member that inspects state and proposes actions
 pub trait Pirate<T: Map> {
     /// Pirate name for the logbook
     fn name(&self) -> &'static str;
-    /// Produces zero or more proposals
-    // TODO stub: pass `mem: &Memory<T>` instead of `map: &T` once memory::Memory is ready
-    fn propose(&mut self, map: &T, ctx: &Context<'_>) -> Vec<Proposal>;
+    /// Produces zero or more proposals; reads the memory, never changes it
+    fn propose(&mut self, mem: &Memory<T>, ctx: &Context<'_>) -> Vec<Proposal>;
 }
 
 /// Container holding all pirates
@@ -142,16 +145,36 @@ pub trait Pirate<T: Map> {
 pub struct Crew {
     /// Handles islands, mooring, defence and escape
     pub navigator: navigator::Navigator,
-    // TODO stub: add `pub digger: digger::Digger` once crew::digger is implemented
+    /// Declares and digs
+    pub digger: digger::Digger,
 }
 
 impl Crew {
-    /// collects proposals from every pirate in fixed order
-    // TODO stub: take `mem: &Memory<T>`
-    pub fn propose<T: Map>(&mut self, map: &T, ctx: &Context<'_>) -> Vec<Proposal> {
-        // TODO stub: needs sefl.digger
-        self.navigator.propose(map, ctx)
+    /// Collects proposals from every pirate in fixed order
+    pub fn propose<T: Map>(&mut self, mem: &Memory<T>, ctx: &Context<'_>) -> Vec<Proposal> {
+        let mut all = self.navigator.propose(mem, ctx);
+        all.extend(self.digger.propose(mem, ctx));
+        all
     }
 }
 
-// TODO stub: add `pub fn towards(...)` once Memory and Arrivals exist
+/// Next action to go to cell `a`
+#[must_use]
+pub fn towards<T: Map>(mem: &Memory<T>, arrivals: &Arrivals, a: Ci) -> Option<Action> {
+    let step = arrivals.first_step(a)?;
+    let range = mem.sea_map.params().bombard_range;
+
+    // a ship blocking the next two cells: shoot it if we can
+    for v in arrivals.route_start(a, 2) {
+        let Some(cell) = mem.sea_map.cell(v) else {
+            continue;
+        };
+        for &(ship, ship_cell) in &mem.state.visible {
+            if ship_cell == cell && mem.state.position.distance(cell) <= range {
+                return Some(Action::Bombard { target: ship });
+            }
+        }
+    }
+
+    step.action(&mem.sea_map)
+}

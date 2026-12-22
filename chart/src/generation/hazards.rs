@@ -6,8 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::geometry::{Cell, Terrain};
 use common::shared::Params;
 
-// delete after the wg merges the conformance branch
-use crate::wg::{GenErrItem, GenError};
+use common::conformance::{GenErrItem, GenError};
 
 use super::islands::is_free;
 use super::water::{could_split_water, water_connected};

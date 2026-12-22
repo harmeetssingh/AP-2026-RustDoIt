@@ -1,0 +1,10 @@
+[package]
+name = "rustdoit-tommasocattelan-mother-in-law"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+common.workspace = true
+
+[lints]
+workspace = true

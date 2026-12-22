@@ -6,8 +6,11 @@ version.workspace = true
 [dependencies]
 common.workspace = true
 #chacha for deterministic and portable generation of random numbers from a seed
-rand = { version = "0.10", features = ["chacha"] } 
-thiserror = "2.0.21" # delete after the wg merges the conformance branch
+rand = { version = "0.10", features = ["chacha"] }
+log.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

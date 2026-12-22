@@ -1,0 +1,1 @@
+Captain::order perché prenda &Memory<T> (nel Brain cambi una riga), e fare D5, tests/real_islands.rs. devo svillupare questa parte che spettava a hs guarda la specifica e dimmi come procedere e sviluppa

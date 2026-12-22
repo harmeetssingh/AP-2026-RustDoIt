@@ -5,6 +5,7 @@ pub mod stopwatch;
 
 use crate::brain::Brain;
 use crate::bridge::stopwatch::Stopwatch;
+use crate::memory::ShipWelcome;
 use crate::tuning::Tuning;
 use common::geometry::Map;
 use common::messages::harness_prelude::{
@@ -38,13 +39,19 @@ fn handle<T: Map + Clone + PartialEq + Send>(
     match msg {
         AdmiraltyToShip::Welcome {
             ship,
-            roster: _,
-            params: _,
+            roster,
+            params,
             map,
-            weather_seed: _,
+            weather_seed,
         } => {
-            // TODO stub: build ShipWelcome once memory::ShipWelcome exists
-            *brain = Some(Brain::new(ship, map, tuning.clone()));
+            let welcome = ShipWelcome {
+                me: ship,
+                roster,
+                params,
+                map,
+                wind_seed: weather_seed,
+            };
+            *brain = Some(Brain::new(welcome, tuning.clone()));
             true
         }
         AdmiraltyToShip::RoundOpen {
@@ -57,11 +64,9 @@ fn handle<T: Map + Clone + PartialEq + Send>(
             let (action, outbox) = match brain.as_mut() {
                 Some(ship_brain) => {
                     let timer = Stopwatch::start(deadline_ms, tuning.budget_percent);
-                    (
-                        ship_brain.decide(round, &view, &timer),
-                        // TODO stub: call guard::check_mail(&ship_brain.mem, Vec::new())
-                        Vec::new(),
-                    )
+                    let action = ship_brain.decide(round, &view, &timer);
+                    // the ship writes no letters: the guard still trims the outbox to the protocol limits
+                    (action, guard::check_mail(&ship_brain.mem, Vec::new()))
                 }
                 None => (Action::Hold, Vec::new()),
             };
