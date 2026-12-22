@@ -157,6 +157,7 @@ fn interna(c: Cell, raggio: u32) -> bool {
 ///
 /// È la stessa regola della Carta (`ammissibili`), scritta qui da capo perché il
 /// banco non deve dipendere dal codice che prova.
+#[must_use]
 pub fn ammissibile(mappa: &DefaultMap, c: Cell) -> bool {
     mappa.terrain(c) == Some(Terrain::Clear)
         && c.neighbours()
@@ -673,7 +674,7 @@ impl Partita {
         }
     }
 
-    /// Il ciclo della partita, dal `Welcome` al `GameOver.
+    /// Il ciclo della partita, dal `Welcome` al `GameOver`.
     fn gioca(&mut self, adm: &mut AdmiraltyChannelManager<DefaultMap>, round_max: Round) -> Esito {
         let mut esito = Esito {
             vinto: false,

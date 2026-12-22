@@ -1,6 +1,6 @@
 //! Il banco di prova si prova : i mari, le regole e il ciclo
 //! della partita, prima di usarlo per provare la nave.
-
+#[path = "mod.rs"]
 mod banco;
 
 use banco::{MareDiProva, NOI, Partita, Pratica, ammissibile};
