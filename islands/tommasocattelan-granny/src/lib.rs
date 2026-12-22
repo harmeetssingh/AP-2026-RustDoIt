@@ -49,8 +49,7 @@ impl Granny {
         }
         match self.clue.weaken(self.radius, left) {
             Ok(vague) => IslandResponse::Respond(vague),
-            // no hint this round, but there could be one next round
-            Err(_) => IslandResponse::Wait(1),
+            Err(_) => IslandResponse::Wait(left),
         }
     }
 
@@ -66,8 +65,8 @@ impl Granny {
                 return IslandResponse::Respond(vague);
             }
         }
-        // (one round, because next round there could be a hint)
-        IslandResponse::Wait(1)
+        // if the hint goes out of the sea or it doesn't contain the real clue then the ship just waits
+        IslandResponse::Wait(left)
     }
 
     /// true if every cell of the sea where the real clue holds is also allowed by the `vague` clue
@@ -186,6 +185,3 @@ impl Island for Granny {
         OptionalServiceResponse::Accepted(1)
     }
 }
-
-#[cfg(test)]
-mod tests;

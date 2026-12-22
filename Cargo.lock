@@ -3,16 +3,6 @@
 version = 4
 
 [[package]]
-name = "admiralty"
-version = "0.1.0"
-dependencies = [
- "ap-2026-common-code",
- "ap-2026-common-code-logging",
- "crossbeam-channel",
- "proptest",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -198,15 +188,6 @@ name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
-
-[[package]]
-name = "cartographer"
-version = "0.1.0"
-dependencies = [
- "ap-2026-common-code",
- "crossbeam-channel",
- "log",
-]
 
 [[package]]
 name = "cfg-if"
