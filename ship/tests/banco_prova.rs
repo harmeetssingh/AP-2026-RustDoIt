@@ -273,7 +273,7 @@ fn nave_sempre_hold_arriva_a_round_max() {
     assert!(!esito.vinto);
     assert_eq!(esito.round, 20);
     assert_eq!(esito.azioni, vec![Action::Hold; 20]);
-    assert!(esito.rifiuti.is_empty());
+    assert_eq!(esito.rifiuti, []);
     assert_eq!(esito.ritardi, 0);
 }
 
