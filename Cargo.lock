@@ -529,6 +529,15 @@ dependencies = [
 [[package]]
 name = "rustdoit-harness"
 version = "0.1.0"
+dependencies = [
+ "admiralty",
+ "ap-2026-common-code",
+ "ap-2026-common-code-logging",
+ "cartographer",
+ "crossbeam-channel",
+ "rustdoit-chart",
+ "rustdoit-ship",
+]
 
 [[package]]
 name = "rustdoit-lucarchive-island2"

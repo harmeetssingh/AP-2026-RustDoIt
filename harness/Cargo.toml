@@ -3,8 +3,27 @@ name = "rustdoit-harness"
 edition.workspace = true
 version.workspace = true
 
-[dependencies]
+[lib]
+name = "harness"
+path = "src/lib.rs"
 
+[[bin]]
+name = "rustdoit-harness"
+path = "src/main.rs"
+
+[dependencies]
+common.workspace = true
+# Writes the JSON logs (WG logging convention: one target per component)
+logging.workspace = true
+# Channels, scheduling and the game record
+admiralty = { path = "../admiralty" }
+# The rules and the Islands roster
+rustdoit-chart = { path = "../chart" }
+# La Ciurma
+rustdoit-ship = { path = "../ship" }
+# The viewer, plugged in with --watch
+cartographer = { path = "../cartographer" }
+crossbeam-channel.workspace = true
 
 [lints]
 workspace = true
