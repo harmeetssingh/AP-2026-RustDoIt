@@ -16,6 +16,8 @@ rustodit-lucarchive-island1 = { path = "../islands/lucarchive-mesiano-island" }
 rustdoit-lucarchive-island2 = { path = "../islands/lucarchive-isla-de-muerta" }
 rustdoit-tommasocattelan-granny = { path = "../islands/tommasocattelan-granny" }
 rustdoit-tommasocattelan-mother-in-law = { path = "../islands/tommasocattelan-mother-in-law" }
+harmeetsingh-broker = { path = "../islands/harmeetsingh-broker" }
+harmeetsingh-drydock = { path = "../islands/harmeetsingh-drydock" }
 
 [dev-dependencies]
 proptest.workspace = true

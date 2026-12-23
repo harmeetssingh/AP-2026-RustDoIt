@@ -513,6 +513,8 @@ name = "rustdoit-chart"
 version = "0.1.0"
 dependencies = [
  "ap-2026-common-code",
+ "harmeetsingh-broker",
+ "harmeetsingh-drydock",
  "log",
  "proptest",
  "rand",
