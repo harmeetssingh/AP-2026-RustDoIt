@@ -1,9 +1,10 @@
 [package]
-name = "rustdoit-harmeetsingh-island2"
+name = "harmeetsingh-broker"
 edition.workspace = true
 version.workspace = true
 
 [dependencies]
+common.workspace = true
 
 [lints]
 workspace = true
