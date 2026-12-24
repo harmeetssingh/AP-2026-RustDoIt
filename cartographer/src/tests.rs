@@ -156,8 +156,8 @@ fn cartographer_receives_state_renders_and_forwards_commands() {
     assert!(rendered.contains("Round:   1"));
     assert!(rendered.contains("S0"));
     assert!(rendered.contains("I1"));
-    assert!(rendered.contains("Ispezione Ship 0"));
-    assert!(rendered.contains("Ispezione Island 1"));
+    assert!(rendered.contains("Ship Inspection 0"));
+    assert!(rendered.contains("Inspection Island 1"));
 
     let sent = carto.comms.sent.borrow();
     assert_eq!(
