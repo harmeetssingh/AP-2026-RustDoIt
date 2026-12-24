@@ -14,7 +14,7 @@ use common::geometry::Cell;
 use common::islandtrait::island::{Island, IslandInit, IslandResponse, MoorResponse, OptionalServiceResponse};
 use common::islandtrait::types::{Clue, Params, Round, ShipId};
 use proptest::prelude::*;
-use rustdoit_gill_islands::pu::{
+use rustdoit_majheaale_pu::{
     BERTHS, HISTORY_VISITS, MAX_PAUSE, MIN_PAUSE, Mood, NAME, Pu, REPAIR_POINTS, REPAIR_VISITS, ROUNDS_PER_LEVEL,
     START_LEVEL,
 };

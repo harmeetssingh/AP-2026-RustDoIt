@@ -14,7 +14,7 @@ use common::geometry::Cell;
 use common::islandtrait::island::{Island, IslandInit, IslandResponse, MoorResponse, OptionalServiceResponse};
 use common::islandtrait::types::{Clue, Params, Round, ShipId};
 use proptest::prelude::*;
-use rustdoit_gill_islands::huss::{BERTHS, CLOSED_EVERY, Huss, NAME, REPAIR_POINTS, START_LEVEL, WAIT};
+use rustdoit_majheaale_huss::{BERTHS, CLOSED_EVERY, Huss, NAME, REPAIR_POINTS, START_LEVEL, WAIT};
 
 const RADIUS: u32 = 12;
 /// `max(1, RADIUS / 6)`.

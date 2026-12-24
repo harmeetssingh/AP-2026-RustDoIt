@@ -1,7 +1,10 @@
 //! The roster with the islands written by our group
 
-use rustdoit_gill_islands::{Huss, Pu};
+use harmeetsingh_broker::Broker;
+use harmeetsingh_drydock::Drydock;
 use rustdoit_lucarchive_island2::IslaDeMuerta;
+use rustdoit_majheaale_huss::Huss;
+use rustdoit_majheaale_pu::Pu;
 use rustdoit_tommasocattelan_granny::Granny;
 use rustdoit_tommasocattelan_mother_in_law::MotherInLaw;
 use rustodit_lucarchive_island1::MesianoIsland;
@@ -14,7 +17,6 @@ pub struct GroupRoster;
 
 impl Roster for GroupRoster {
     fn builders() -> Vec<IslandBuilder> {
-        // TODO: add Harmeet islands when he uses the common code
         vec![
             boxed::<Granny>,
             boxed::<MotherInLaw>,
@@ -22,6 +24,8 @@ impl Roster for GroupRoster {
             boxed::<Pu>,
             boxed::<IslaDeMuerta>,
             boxed::<MesianoIsland>,
+            boxed::<Broker>,
+            boxed::<Drydock>,
         ]
     }
 }

@@ -10,11 +10,14 @@ rand = { version = "0.10", features = ["chacha"] }
 log.workspace = true
 
 # TODO(#52): update paths
-rustdoit-gill-islands = { path = "../islands/gill-islands" }
+rustdoit-majheaale-huss = { path = "../islands/Majheaale-huss" }
+rustdoit-majheaale-pu = { path = "../islands/Majheaale-pu" }
 rustodit-lucarchive-island1 = { path = "../islands/lucarchive-mesiano-island" }
 rustdoit-lucarchive-island2 = { path = "../islands/lucarchive-isla-de-muerta" }
 rustdoit-tommasocattelan-granny = { path = "../islands/tommasocattelan-granny" }
 rustdoit-tommasocattelan-mother-in-law = { path = "../islands/tommasocattelan-mother-in-law" }
+harmeetsingh-broker = { path = "../islands/harmeetsingh-broker" }
+harmeetsingh-drydock = { path = "../islands/harmeetsingh-drydock" }
 
 [dev-dependencies]
 proptest.workspace = true

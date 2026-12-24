@@ -1,4 +1,4 @@
-//! Huss is the opposite of [PU](crate::pu): no mood and no chance, only
+//! Huss is the opposite of PU: no mood and no chance, only
 //! office rules. Every request is a *dossier* that takes exactly
 //! [`WAIT`] rounds; every closed dossier makes the next Clue sharper. She has
 //! a single berth and keeps office hours.
