@@ -178,7 +178,7 @@ pub fn render_snapshot<M: Map>(snap: &Observed, map: &M) -> String {
         "--------------------------------------------------------------------------"
     )
     .expect("writing to a String cannot fail");
-    writeln!(out, "FLOTTA:").expect("writing to a String cannot fail");
+    writeln!(out, "FLEET:").expect("writing to a String cannot fail");
 
     for (ship_id, maybe_view) in snap.state.ship_views.iter() {
         let Some(view) = maybe_view else {
@@ -228,8 +228,7 @@ pub fn render_snapshot<M: Map>(snap: &Observed, map: &M) -> String {
             "--------------------------------------------------------------------------"
         )
         .expect("writing to a String cannot fail");
-        writeln!(out, "EVENTI DEL ROUND {} ({}):", snap.round, snap.events.len())
-            .expect("writing to a String cannot fail");
+        writeln!(out, "ROUND EVENTS {} ({}):", snap.round, snap.events.len()).expect("writing to a String cannot fail");
         for ev in &snap.events {
             writeln!(out, "  - {ev:?}").expect("writing to a String cannot fail");
         }
@@ -241,7 +240,7 @@ pub fn render_snapshot<M: Map>(snap: &Observed, map: &M) -> String {
             "--------------------------------------------------------------------------"
         )
         .expect("writing to a String cannot fail");
-        writeln!(out, "REPORT CONSEGNATI ({}):", snap.state.events.len()).expect("writing to a String cannot fail");
+        writeln!(out, "REPORTS SUBMITTED ({}):", snap.state.events.len()).expect("writing to a String cannot fail");
         for report in &snap.state.events {
             format_report(report, &mut out);
         }
@@ -260,7 +259,7 @@ fn render_hex_grid<M: Map>(snap: &Observed, map: &M, out: &mut String) {
     if radius > 25 {
         writeln!(
             out,
-            "[Mappa con raggio {radius} > 25: griglia ASCII omessa, usa 'ship <id>' o 'island <id>']"
+            "[Map with radius {radius} > 25: ASCII grid omitted; use 'ship <id>' or 'island <id>']"
         )
         .expect("writing to a String cannot fail");
         return;
@@ -287,7 +286,7 @@ fn render_hex_grid<M: Map>(snap: &Observed, map: &M, out: &mut String) {
         out.push('\n');
     }
 
-    writeln!(out, "Legenda: S#=Nave | I#=Isola | ##=Scogliera | ^^=Scoglio |  .=Mare")
+    writeln!(out, "Legend: S#=Ship | I#=Island | ##=Cliff | ^^=Rock |  .=Sea")
         .expect("writing to a String cannot fail");
 }
 
@@ -355,7 +354,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
         if let Err(err) = writeln!(out, "{text}").and_then(|()| out.flush())
             && !self.write_error_logged
         {
-            warn!(target: "cartographer", "Errore di scrittura output viewer: {err}");
+            warn!(target: "cartographer", "Output viewer write error: {err}");
             self.write_error_logged = true;
         }
     }
@@ -372,7 +371,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
 
         info!(
             target: "cartographer",
-            "Ricevuto stato completo: round={round}, events={}, letters={}",
+            "Full status received: round={round}, events={}, letters={}",
             events.len(),
             letters.len()
         );
@@ -398,7 +397,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
             }
             UserCommand::InspectShip(ship_id) => {
                 let text = self.latest_snapshot.as_ref().map_or_else(
-                    || "Nessuno stato ancora ricevuto dall'Admiralty.".to_owned(),
+                    || "Nothing has been received from the Admiralty yet.".to_owned(),
                     |snap| Self::inspect_ship(snap, ship_id),
                 );
                 self.write_line(out, &text);
@@ -409,7 +408,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
             }
             UserCommand::Redraw => {
                 let text = self.latest_snapshot.as_ref().map_or_else(
-                    || "Nessuno stato ancora ricevuto dall'Admiralty.".to_owned(),
+                    || "Nothing has been received from the Admiralty yet.".to_owned(),
                     |snap| render_snapshot(snap, &self.map),
                 );
                 self.write_line(out, &text);
@@ -417,14 +416,14 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
             UserCommand::Help => {
                 self.write_line(
                     out,
-                    "Comandi Cartographer:\n  pause | resume | step | dump | redraw | quit\n  mode <seq|sim> | deadline <ms> | expire <ship_id>\n  ship <ship_id> | island <island_id>",
+                    "Cartographer Commands:\n  pause | resume | step | dump | redraw | quit\n  mode <seq|sim> | deadline <ms> | expire <ship_id>\n  ship <ship_id> | island <island_id>",
                 );
             }
             UserCommand::Quit => {
-                info!(target: "cartographer", "Uscita richiesta dall'utente (il gioco prosegue).");
+                info!(target: "cartographer", "Exit requested by the user (the game continues).");
                 self.write_line(
                     out,
-                    "[Cartographer] Disconnessione volontaria. La partita prosegue senza osservatore.",
+                    "[Cartographer] Voluntary disconnection. The match continues without an observer..",
                 );
                 return false;
             }
@@ -450,7 +449,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                         .filter_map(|(id, pos)| pos.as_ref().map(|_| id.0))
                         .collect();
                     format!(
-                        "Ispezione Ship {} (Round {}):\n  Stato: A galla\n  Posizione: ({}, {})\n  Scafo: {}\n  Ormeggiata: {}\n  Alleato: {:?}\n  Navi visibili: {:?}\n  Indizi posseduti ({}): {:?}",
+                        "Ship Inspection {} (Round {}):\n  Status: Afloat\n  Position: ({}, {})\n  Hull: {}\n  Moored: {}\n  Ally: {:?}\n  Visible ships: {:?}\n  Clues held ({}): {:?}",
                         ship.0,
                         snap.round,
                         position.q,
@@ -467,11 +466,11 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                     sunk_round,
                     full_strength_clues_at_sinking,
                 } => format!(
-                    "Ispezione Ship {} (Round {}):\n  Stato: Affondata al round {}\n  Indizi full-strength all'affondamento: {}",
+                    "Ship {} Inspection (Round {}):\n  Status: Sunk in round {}\n  Full-strength clues at the time of sinking: {}",
                     ship.0, snap.round, sunk_round, full_strength_clues_at_sinking
                 ),
             },
-            None => format!("Nessuna nave trovata con ID {}", ship.0),
+            None => format!("No ship found with ID {}", ship.0),
         }
     }
 
@@ -489,12 +488,12 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
             })
             .collect();
 
-        format!("Ispezione Island {}:\n  Celle footprint: {:?}", island.0, cells)
+        format!("Inspection Island {}:\nCell footprint: {:?}", island.0, cells)
     }
 
     ///general loop
     pub fn run<W: Write>(&mut self, out: &mut W) {
-        info!(target: "cartographer", "Cartographer avviato");
+        info!(target: "cartographer", "Cartographer started");
 
         if self.config.start_paused {
             self.send_control(CartographerToAdmiralty::Pause, out);
@@ -508,12 +507,12 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                 }
                 CommsOutcome::Success(None) => {}
                 CommsOutcome::NonExistent => {
-                    info!(target: "cartographer", "Canale Admiralty chiuso: partita terminata.");
+                    info!(target: "cartographer", "Admiralty Channel closed: match over.");
                     self.write_line(out, "[Cartographer] Partita terminata.");
                     break;
                 }
                 CommsOutcome::Full | CommsOutcome::TimeOut => {
-                    debug!(target: "cartographer", "Esito inatteso in ricezione dall'Admiralty.");
+                    debug!(target: "cartographer", "Unexpected result received from the Admiralty.");
                 }
             }
 
@@ -526,7 +525,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                     }
                     Err(TryRecvError::Empty) => {}
                     Err(TryRecvError::Disconnected) => {
-                        debug!(target: "cartographer", "Canale comandi utente chiuso; proseguo in sola osservazione.");
+                        debug!(target: "cartographer", "User command channel closed; continuing in observation-only mode.");
                         user_open = false;
                     }
                 }
@@ -540,13 +539,16 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
         match self.comms.send_to_admiralty(ctrl) {
             CommsOutcome::Success(_) => {}
             CommsOutcome::Full => {
-                self.write_line(out, "[Cartographer] Canale verso l'Admiralty pieno: comando scartato.");
+                self.write_line(
+                    out,
+                    "[Cartographer] Channel toward the Admiralty full: command discarded.",
+                );
             }
             CommsOutcome::NonExistent => {
-                self.write_line(out, "[Cartographer] Errore invio comando (Admiralty disconnessa).");
+                self.write_line(out, "[Cartographer] Error sending command (Admiralty disconnected).");
             }
             CommsOutcome::TimeOut => {
-                self.write_line(out, "[Cartographer] Timeout nell'invio comando all'Admiralty.");
+                self.write_line(out, "[Cartographer] Timeout while sending command to the Admiralty.");
             }
         }
     }
@@ -573,7 +575,7 @@ pub fn spawn_stdin_reader(cmd_tx: Sender<UserCommand>) -> thread::JoinHandle<()>
                     }
                 },
                 Err(err) => {
-                    warn!(target: "cartographer", "Errore lettura stdin: {err}");
+                    warn!(target: "cartographer", "Error reading stdin: {err}");
                     break;
                 }
             }
