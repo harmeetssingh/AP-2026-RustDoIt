@@ -403,7 +403,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                 self.write_line(out, &text);
             }
             UserCommand::InspectIsland(island_id) => {
-                let text = Self::inspect_island(&self.map, island_id);
+                let text = Self::inspect_island(&self.map, island_id, self.latest_snapshot.as_ref());
                 self.write_line(out, &text);
             }
             UserCommand::Redraw => {
@@ -421,9 +421,10 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
             }
             UserCommand::Quit => {
                 info!(target: "cartographer", "Exit requested by the user (the game continues).");
+                self.send_control(CartographerToAdmiralty::Resume, out);
                 self.write_line(
                     out,
-                    "[Cartographer] Voluntary disconnection. The match continues without an observer..",
+                    "[Cartographer] Voluntary disconnection. The match continues without an observer.",
                 );
                 return false;
             }
@@ -476,21 +477,45 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
 
     ///island info
     #[must_use]
-    pub fn inspect_island(map: &M, island: IslandId) -> String {
-        let cells: Vec<(i32, i32)> = Cell { q: 0, r: 0 }
+    pub fn inspect_island(map: &M, island: IslandId, snap: Option<&Observed>) -> String {
+        let cells: Vec<Cell> = Cell { q: 0, r: 0 }
             .disc(map.radius())
-            .filter_map(|cell| {
-                if map.terrain(cell) == Some(Terrain::Island(island)) {
-                    Some((cell.q, cell.r))
-                } else {
-                    None
-                }
-            })
+            .filter(|&cell| map.terrain(cell) == Some(Terrain::Island(island)))
             .collect();
 
-        format!("Inspection Island {}:\nCell footprint: {:?}", island.0, cells)
-    }
+        let footprint: Vec<(i32, i32)> = cells.iter().map(|c| (c.q, c.r)).collect();
 
+        let moored_ships: Vec<u8> = match snap {
+            Some(s) => s
+                .state
+                .ship_views
+                .iter()
+                .filter_map(|(ship_id, maybe_view)| {
+                    let view = maybe_view.as_ref()?;
+                    if let ShipStatus::Afloat {
+                        position, moored: true, ..
+                    } = &view.ship_status
+                    {
+                        let is_adjacent = cells.iter().any(|c| {
+                            (c.q - position.q).abs() <= 1
+                                && (c.r - position.r).abs() <= 1
+                                && (c.q + c.r - (position.q + position.r)).abs() <= 1
+                        });
+                        if is_adjacent {
+                            return Some(ship_id.0);
+                        }
+                    }
+                    None
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+
+        format!(
+            "Inspection Island {}:\nCell footprint: {:?}\nMoored ships: {:?}",
+            island.0, footprint, moored_ships
+        )
+    }
     ///general loop
     pub fn run<W: Write>(&mut self, out: &mut W) {
         info!(target: "cartographer", "Cartographer started");
@@ -508,7 +533,7 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                 CommsOutcome::Success(None) => {}
                 CommsOutcome::NonExistent => {
                     info!(target: "cartographer", "Admiralty Channel closed: match over.");
-                    self.write_line(out, "[Cartographer] Partita terminata.");
+                    self.write_line(out, "[Cartographer] Match finished.");
                     break;
                 }
                 CommsOutcome::Full | CommsOutcome::TimeOut => {

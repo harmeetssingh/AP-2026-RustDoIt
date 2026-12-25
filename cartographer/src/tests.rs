@@ -162,6 +162,10 @@ fn cartographer_receives_state_renders_and_forwards_commands() {
     let sent = carto.comms.sent.borrow();
     assert_eq!(
         sent.as_slice(),
-        &[CartographerToAdmiralty::Pause, CartographerToAdmiralty::Step]
+        &[
+            CartographerToAdmiralty::Pause,
+            CartographerToAdmiralty::Step,
+            CartographerToAdmiralty::Resume
+        ]
     );
 }

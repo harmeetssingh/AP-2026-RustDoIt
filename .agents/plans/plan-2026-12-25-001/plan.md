@@ -1,0 +1,1 @@
+Check all the commands of cartographer
