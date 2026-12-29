@@ -13,8 +13,8 @@ use admiralty::{CHANNEL_CAPACITY, ShipMain, channels, play, play_on};
 use common::geometry::DefaultMap;
 use common::messages::harness_prelude::{CartographerChannelManager, CartographerMessageManager, CommsOutcome};
 use common::shared::ShipId;
-use crossbeam_channel::unbounded;
-use fake::{FakeChart, holder, params, silent, spectator_positions};
+use crossbeam_channel::{Receiver, unbounded};
+use fake::{FakeChart, Seen, holder, params, silent, spectator_positions};
 
 /// Spawns the six Ships on their WG managers and returns the Admiralty's
 /// endpoints and the Cartographer's WG manager, for `play_on`.
@@ -50,6 +50,17 @@ fn state_within(cart: &CartographerChannelManager, wait: Duration) -> Option<Adm
     }
 }
 
+/// The rounds opened to any Ship since the last call, from the Ships' own log.
+///
+/// "No `State` arrived" cannot show a pause: with a silent Ship and a 5 s
+/// deadline no `State` would arrive in a few hundred ms anyway. A `RoundOpen`
+/// is sent at the start of a round, so no `Open` means no round started.
+fn opened(log: &Receiver<(ShipId, Seen)>) -> Vec<u32> {
+    std::iter::from_fn(|| log.try_recv().ok())
+        .filter_map(|(_, x)| if let Seen::Open(r) = x { Some(r) } else { None })
+        .collect()
+}
+
 /// Sends `ExpireTurn` for Ship 0 every 20 ms until a `State` arrives (at most 3 s).
 fn expire_until_state(cart: &CartographerChannelManager) -> Option<AdmiraltyToCartographer> {
     let t = Instant::now();
@@ -64,7 +75,7 @@ fn expire_until_state(cart: &CartographerChannelManager) -> Option<AdmiraltyToCa
 
 #[test]
 fn cartographer_pause_dump_step_mode_expire_and_disconnect() {
-    let (tx, _rx) = unbounded();
+    let (tx, rx) = unbounded();
     // Ship 0 never answers and the deadline is 5 s: only ExpireTurn keeps rounds short.
     let mut ships: Vec<ShipMain<DefaultMap>> = vec![silent(tx.clone())];
     for _ in 1..6 {
@@ -78,6 +89,7 @@ fn cartographer_pause_dump_step_mode_expire_and_disconnect() {
     });
     std::thread::sleep(Duration::from_millis(200));
     assert!(state_within(&cart, Duration::ZERO).is_none(), "paused before round 1");
+    assert_eq!(opened(&rx), Vec::<u32>::new(), "paused: no Ship was opened for round 1");
     // Dump answers while paused.
     send(&cart, CartographerToAdmiralty::Dump);
     let Some(AdmiraltyToCartographer::State { round, state, .. }) = state_within(&cart, Duration::from_secs(1)) else {
@@ -92,6 +104,12 @@ fn cartographer_pause_dump_step_mode_expire_and_disconnect() {
     assert_eq!((round, mode), (1, TurnMode::Simultaneous));
     std::thread::sleep(Duration::from_millis(300));
     assert!(state_within(&cart, Duration::ZERO).is_none(), "paused again after Step");
+    let after_step = opened(&rx);
+    assert!(after_step.contains(&1), "Step opened round 1: {after_step:?}");
+    assert!(
+        !after_step.contains(&2),
+        "paused again: round 2 did not start: {after_step:?}"
+    );
     // SetMode + Step: the next round is Sequential.
     send(
         &cart,
