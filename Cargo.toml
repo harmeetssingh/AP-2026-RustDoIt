@@ -2,7 +2,7 @@
 resolver = "3"
 # Each member adds their own crate here in the PR that opens it:
 # "admiralty", "cartographer", "islands/*" (from the first Island on).
-members = ["chart", "ship", "harness", "islands/*", "cartographer", "admiralty"]
+members = ["chart", "ship", "harness", "islands/*", "cartographer", "admiralty", "bought-ships"]
 
 [workspace.package]
 edition = "2024"
@@ -21,3 +21,18 @@ missing_docs = "warn"
 
 [workspace.lints.clippy]
 pedantic = { level = "deny", priority = -1 }
+
+# Patch to make the other ships use our version of the common code
+# TODO: remove this when all the bought ships use the same rev
+[patch."https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026"]
+ap-2026-common-code = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-clues = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-conformance = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-geometry = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-islandtrait = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-logging = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-messages = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-shared = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-shiptrait = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-views = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
+ap-2026-common-code-wind = { git = "https://github.com//SharedCode-UniTn-AP-2026/Common_Code-AP_2026", rev = "ab2cbfa" }
