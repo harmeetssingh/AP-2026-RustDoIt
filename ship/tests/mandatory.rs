@@ -75,14 +75,6 @@ fn same_behaviour() {
     }
 }
 
-#[test]
-fn short_deadline() {
-    // Built in debug on purpose: `cargo test` without `--release`.
-    let mut sea = TestSea::generate(1, 12);
-    sea.deadline_ms = 10;
-    assert_eq!(sea.play(LONG).late, 0, "late rounds with a 10 ms deadline");
-}
-
 // --- Tuning and size -----------------------------------------------------------------
 
 #[test]

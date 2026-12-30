@@ -49,6 +49,14 @@ impl<T: Map> Brain<T> {
         let _span = span_round.enter();
 
         lookout::on_round_open(&mut self.mem, round, view);
+        let action = self.choose(round, stopwatch);
+        // the only write to the memory outside the lookout
+        self.mem.state.last_action = Some(action);
+        action
+    }
+
+    /// The action for this round; `Hold` if sunk, lost or out of time.
+    fn choose(&mut self, round: Round, stopwatch: &Stopwatch) -> Action {
         if self.mem.state.sunk {
             return Action::Hold;
         }
@@ -82,11 +90,7 @@ impl<T: Map> Brain<T> {
         };
         let proposals = self.crew.propose(&self.mem, &ctx);
         let ordered = self.captain.order(&self.mem, proposals);
-
-        let action = self.first_legal(round, &ordered);
-        // the only write to the memory outside the lookout
-        self.mem.state.last_action = Some(action);
-        action
+        self.first_legal(round, &ordered)
     }
 
     /// The first proposal the guard accepts, in the captain's order; the discarded ones go to
@@ -379,7 +383,6 @@ mod tests {
     /// `State::last_action` is documented as "Last action sent", so a `Hold` sent because the
     /// time ran out should replace the previous action too.
     #[test]
-    #[ignore = "bug: the early Hold returns of decide leave a stale last_action (see result.md)"]
     fn decide_records_hold_in_last_action_when_out_of_time() {
         let mut brain = fresh_brain();
         let first = decide_unhurried(&mut brain, FIRST_ROUND);

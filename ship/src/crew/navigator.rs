@@ -141,7 +141,7 @@ impl Navigator {
             .collect();
         let best = *options.iter().min_by_key(|(cost, island, ..)| (*cost, *island))?;
         let choice = match self.target.and_then(|o| options.iter().find(|c| c.1 == o)) {
-            Some(old) if best.0.saturating_add(2) > old.0 => *old,
+            Some(old) if best.0.saturating_add(2) >= old.0 => *old,
             _ => best,
         };
         let (cost, island, a, t) = choice;
@@ -695,7 +695,6 @@ mod tests {
     /// The current target is kept unless another island saves *more than* 2 rounds (doc of
     /// `tour`): a saving of exactly 2 keeps it.
     #[test]
-    #[ignore = "bug: tour switches target on a saving of exactly 2 rounds (`best + 2 > old` should be `>=`)"]
     fn tour_keeps_its_target_when_another_island_saves_exactly_two_rounds() {
         assert_eq!(target_after_saving(2), Some(A));
     }
