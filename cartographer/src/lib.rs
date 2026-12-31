@@ -552,6 +552,8 @@ impl<M: Map, C: CartographerMessageManager> Cartographer<M, C> {
                     Err(TryRecvError::Disconnected) => {
                         debug!(target: "cartographer", "User command channel closed; continuing in observation-only mode.");
                         user_open = false;
+                        // Nobody can type `resume` anymore; ensure the match does not stay paused.
+                        self.send_control(CartographerToAdmiralty::Resume, out);
                     }
                 }
             }
