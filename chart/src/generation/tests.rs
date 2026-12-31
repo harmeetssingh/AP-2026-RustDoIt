@@ -869,4 +869,36 @@ mod solvability {
         let world_b = format!("{:?}", generate(3, &params));
         assert_eq!(world_a, world_b);
     }
+
+    /// with the default sea islands are 1 to 3 cells
+    #[test]
+    fn islands_are_small_on_default_sea() {
+        for seed in 0..20 {
+            let world = generate(seed, &Params::default()).unwrap();
+            for island in &world.islands {
+                assert!((1..=3).contains(&island.footprint.len()));
+            }
+        }
+    }
+
+    /// with radius 40 islands are at most 10 cells
+    #[test]
+    fn islands_are_bigger_on_big_sea() {
+        let params = Params::default().with_archipelago_radius(40);
+        for seed in 0..5 {
+            let world = generate(seed, &params).unwrap();
+            for island in &world.islands {
+                assert!((1..=10).contains(&island.footprint.len()));
+            }
+        }
+    }
+
+    /// radius 40 has to be generated in less than 1 second
+    #[test]
+    fn radius_40_is_fast() {
+        let params = Params::default().with_archipelago_radius(40);
+        let start = std::time::Instant::now();
+        generate(0, &params).unwrap();
+        assert!(start.elapsed().as_secs_f64() < 1.0);
+    }
 }

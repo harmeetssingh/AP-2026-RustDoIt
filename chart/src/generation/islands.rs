@@ -1,7 +1,6 @@
 //! Island placement and growth, and the free cell checks they use.
 use rand::RngExt;
 use rand::rngs::ChaCha12Rng;
-use rand::seq::SliceRandom;
 use std::collections::{BTreeMap, BTreeSet};
 
 use common::geometry::{Cell, Terrain};
@@ -86,32 +85,17 @@ pub(super) fn grow_islands(
         return;
     }
 
-    // number of clear cells that are not forbidden
-    let mut usable_cells = 0;
-    for (cell, terrain) in map.iter() {
-        if *terrain == Terrain::Clear && !forbidden.contains(cell) {
-            usable_cells += 1;
-        }
+    // max size of an island depends on the sea (radius / 4) but at least 1
+    let mut max_size = params.archipelago_radius as usize / 4;
+    if max_size < 1 {
+        max_size = 1;
     }
-    // number of islands (each one has size 1 now)
-    let island_count = islands.len();
-    // random number of extra cells, shared by all the islands, to grow into
-    let mut extra_cells_budget = generator.random_range(0..=usable_cells);
 
-    // splits the budget: each island gets a random part (it can be 0), the last one gets the rest
+    // random size for every island
     let mut target_sizes = Vec::new();
-    for island_index in 0..island_count {
-        let extra_cells = if island_index == island_count - 1 {
-            extra_cells_budget // the last island takes what is left of the budget
-        } else {
-            generator.random_range(0..=extra_cells_budget)
-        };
-        // counts the start cell too
-        target_sizes.push(1 + extra_cells);
-        extra_cells_budget -= extra_cells;
+    for _ in 0..islands.len() {
+        target_sizes.push(generator.random_range(1..=max_size));
     }
-    // so island 0 is not always the biggest
-    target_sizes.shuffle(generator);
 
     // cells to keep for the cliffs and rocks
     let reserved_cells = usize::from(params.cliff_count) + usize::from(params.rock_count);
