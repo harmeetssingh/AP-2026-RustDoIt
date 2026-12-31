@@ -1,15 +1,25 @@
-Creazione dell'errore MoorRejection per gestire gli errori su ormeggi delle navi.
-Creata la struct per tenere in memoria quale nave ha visitato l'isola con tutte le info.
-Creazione del trait Island con le seguenti funzioni:
-    - name -> nome dell'isola
-    - max_berths -> posti di ormeggio
-    - can_moore -> indica se una nave può ormeggiare
-    - on_moore -> ormeggia la nave o ti da un errore
-    - on_leave -> partenza di una nave
-    -remaining_wait -> turni rimanenti per dare un indizio
-Creato il registro per gestire le singole iterazioni nave-isola con tutte le info.
-Iniziata la creazione della prima isola (Isola1) con l'impl Island for Isola1.
+# Result: island trait, mooring error handling, and initial Island 1 implementation
 
-Usi IA:
-    - Dammi una idea di isola
-    - Correzione degli errori di compilazione
+## Changes
+
+### `islands/rustdoit-harmeetsingh-island1`
+
+- Added `MoorRejection` error type to handle rejected ship mooring attempts.
+- Added a history struct/record to track every ship that visits the island along with its interaction details.
+- Defined the `Island` trait with the following methods:
+  - `name`: returns the island name.
+  - `max_berths`: returns the maximum number of mooring berths.
+  - `can_moor`: checks whether a ship can moor.
+  - `on_moor`: moors the ship or returns an error.
+  - `on_leave`: handles a ship leaving the berth.
+  - `remaining_wait`: returns the rounds remaining before providing a clue.
+- Started the `Isola1` implementation (`impl Island for Isola1`).
+
+## AI-generated parts
+
+- Brainstorming an initial concept/idea for the island.
+- Fixing compilation errors.
+
+## Validation
+
+- Initial trait and `Isola1` implementation in place; ready to finish the island logic and add tests.

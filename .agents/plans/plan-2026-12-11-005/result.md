@@ -1,3 +1,21 @@
-Aggiunta dell'enum che permette di ricevere lo stato dall'Admiralty. Funzioni per stampare la mappa con le rispettive navi... Costruzione dello Spettatore privilegiato
+# Result: complete the Cartographer
 
-Generazione dell'IA: mappa. aiuto nel capire cosa contenevano le funzioni per i comandi, generazione del thread e dei test
+## Changes
+
+### `cartographer`
+
+- Added the enum/handling to receive game state snapshots from the Admiralty.
+- Implemented rendering functions to print the hex map together with the fleet status and ship positions.
+- Completed the privileged spectator (`Cartographer`) implementation, including command handling, the main observation loop, and the stdin reader thread.
+- Added unit tests covering the Cartographer behavior.
+
+## AI-generated parts
+
+- Map rendering logic.
+- Guidance on what the command-handling functions should contain.
+- Stdin reader thread generation.
+- Unit tests generation.
+
+## Validation
+
+- Cartographer implementation and unit tests are complete.
