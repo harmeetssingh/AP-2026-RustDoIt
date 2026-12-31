@@ -21,6 +21,8 @@ admiralty = { path = "../admiralty" }
 rustdoit-chart = { path = "../chart" }
 # La Ciurma
 rustdoit-ship = { path = "../ship" }
+# The Ships bought at the fair
+bought-ships = { path = "../bought-ships" }
 # The viewer, plugged in with --watch
 cartographer = { path = "../cartographer" }
 crossbeam-channel.workspace = true

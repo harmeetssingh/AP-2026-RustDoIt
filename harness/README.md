@@ -1,7 +1,8 @@
 # rustdoit-harness
 
 Plays one game of RustDoIt: our Chart with the group's Islands, the Admiralty,
-and La Ciurma in the six slots, then prints the outcome.
+the Ships bought at the fair (otherwise La Ciurma), then prints the outcome.
+At the moment two bought Ships work (In Rust We Trust and Rustein), so four slots sail La Ciurma.
 
 ```sh
 cargo run -p rustdoit-harness -- --seed 1
@@ -45,7 +46,7 @@ five seconds for the Cartographer to finish drawing.
 ## Layout
 
 - `src/cli.rs`: command line parsing (no I/O).
-- `src/fleet.rs`: Ship slots and the `HoldShip` stub.
+- `src/fleet.rs`: the fleet (bought Ships, otherwise La Ciurma) and the `HoldShip` stub.
 - `src/summary.rs`: the end-of-game text.
 - `src/watch.rs`: the Cartographer for `--watch`.
 - `src/lib.rs`: `run_game`, the replay check and `execute`.

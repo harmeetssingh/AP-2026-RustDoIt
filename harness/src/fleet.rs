@@ -10,7 +10,7 @@ use common::shared::ShipId;
 use common::shiptrait::ship_trait::ShipTrait;
 use rustdoit_ship::RustDoItShip;
 
-/// The Ship that plays in `ship`'s slot: La Ciurma in the six real slots.
+/// La Ciurma in the six real slots, a `HoldShip` elsewhere.
 #[must_use = "the Ship sails only if this is handed to the Admiralty"]
 pub fn slot(ship: ShipId) -> ShipMain<WelcomeMap> {
     match ship.0 {
@@ -19,10 +19,15 @@ pub fn slot(ship: ShipId) -> ShipMain<WelcomeMap> {
     }
 }
 
-/// One `ShipMain` per slot, in `ShipId::ALL` order.
+/// The six Ships of a game: the ones bought at the fair, and La Ciurma in the other slots.
 #[must_use]
 pub fn fleet() -> Vec<ShipMain<WelcomeMap>> {
-    ShipId::ALL.into_iter().map(slot).collect()
+    let mut ships = bought_ships::bought_ships();
+    ships.truncate(ShipId::ALL.len());
+    while ships.len() < ShipId::ALL.len() {
+        ships.push(ship_main::<WelcomeMap, RustDoItShip<WelcomeMap>>());
+    }
+    ships
 }
 
 /// A `ShipMain` that always replies with `Hold`.
