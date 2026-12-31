@@ -1,11 +1,23 @@
-Cosa è stato fatto: 
-1) in Cargo.toml della cartella root nei members ho aggiunto "islands/rustdoit-harmeetsingh-island1"
-2) in "islands/rustdoit-harmeetsingh-island1" creazione di 
-        - struct Cell che andrà ad identificare la cella con i metodi new, neighbors e distance
-        - enum Axis che mi identifica gli assi
-        - enum HalfPlaneBound che mi indica lòa soglia e la direzione per lgi indizi HalfPlane
-        - enam Clue per gli indizi con i metodi holds e weaken
-        
-Cosa è stato generato dall'IA: 
-1)enum HalfPlaneBound
-2)funzione weaken
+# Result: initial setup and core geometry/clue types for island 1
+
+## Changes
+
+### `Cargo.toml`
+
+- Added `"islands/rustdoit-harmeetsingh-island1"` to the root workspace `members`.
+
+### `islands/rustdoit-harmeetsingh-island1`
+
+- Added `struct Cell` to identify a map cell with 3 coordinates, including `new`, `neighbors`, and `distance`.
+- Added `enum Axis` to represent the map axes.
+- Added `enum HalfPlaneBound` to define the threshold and direction for `HalfPlane` clues.
+- Added `enum Clue` to represent clues, including `holds` and `weaken`.
+
+## AI-generated parts
+
+- `enum HalfPlaneBound`.
+- `weaken` function.
+
+## Validation
+
+- Initial scaffolding completed; ready for unit tests and clippy checks.
