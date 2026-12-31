@@ -170,7 +170,6 @@ fn cartographer_receives_state_renders_and_forwards_commands() {
     );
 }
 
-
 #[test]
 fn parse_user_command_valid_inputs() {
     assert_eq!(
