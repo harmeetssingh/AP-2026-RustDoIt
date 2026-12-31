@@ -16,6 +16,7 @@ crossbeam-channel.workspace = true
 proptest.workspace = true
 rustdoit-chart = { path = "../chart" }
 rustdoit-ship = { path = "../ship" }
+bought-ships = { path = "../bought-ships" }
 
 # Inherit the lint rules defined in the root Cargo.toml
 [lints]
