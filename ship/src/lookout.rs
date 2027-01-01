@@ -9,6 +9,7 @@ use common::messages::messages::info_types::{Action, Delivered};
 use common::shared::Round;
 use common::views::{Event, Rejection, ShipStatus, ShipView};
 
+use crate::logbook::Logbook;
 use crate::memory::Memory;
 use crate::memory::beliefs::ClueSource;
 use crate::memory::state::{PendingWait, Sighting};
@@ -95,7 +96,10 @@ pub fn on_round_result<T: Map>(
             state.mooring = None;
             state.wait = None;
         }
-        // TODO logbook: warn on AgainstTheWind (our wind is wrong)
+        Some(Rejection::AgainstTheWind) => {
+            // if our we re going against the wind
+            Logbook::new(mem.sea_map.me()).warning(round, "Rejected against the wind: our wind is wrong");
+        }
         _ => {}
     }
     state.last_rejection = rejection;
@@ -109,6 +113,7 @@ pub fn on_round_result<T: Map>(
 /// - `Moored` sets the mooring and counts it.
 /// - `Declared` removes the cell from the candidates.
 /// - `Fired` at us sets `hit_by`; `Sunk` forgets the ship and sets `sunk` if it is us.
+/// - `Hit` and `StruckRock` of a rival save its hull, for the gunner.
 /// - `Inherited` loot goes to the external clues.
 /// - Other events are ignored.
 fn event_received<T: Map>(mem: &mut Memory<T>, round: Round, event: &Event) {
@@ -119,8 +124,10 @@ fn event_received<T: Map>(mem: &mut Memory<T>, round: Round, event: &Event) {
         Event::Answered { island, answer } => match answer {
             IslandResponse::Respond(clue) => {
                 state.wait = None;
-                // TODO logbook: warn if this returns false
-                mem.beliefs.add_island_clue(&mem.sea_map, *island, *clue);
+                if !mem.beliefs.add_island_clue(&mem.sea_map, *island, *clue) {
+                    // a true clue can't remove every candidate: something is wrong in our memory
+                    Logbook::new(me).warning(round, "Island clue leaves no candidate cell: ignored");
+                }
             }
             IslandResponse::Wait(n) => {
                 state.wait = Some(PendingWait {
@@ -150,7 +157,20 @@ fn event_received<T: Map>(mem: &mut Memory<T>, round: Round, event: &Event) {
             }
         }
         Event::Fired { by, target } if *target == me => state.hit_by = Some((*by, round)),
+        Event::Hit { target, hull_left } if *target != me => {
+            state.rival_hulls.insert(*target, *hull_left);
+        }
+        Event::StruckRock { ship } if *ship != me => {
+            // a rock takes half of the full hull
+            // if we don't know the hull we start from full
+            let params = mem.sea_map.params();
+            let before = state.rival_hulls.get(ship).copied().unwrap_or(params.hull_strength);
+            state
+                .rival_hulls
+                .insert(*ship, before.saturating_sub(params.rock_damage()));
+        }
         Event::Sunk { ship, .. } => {
+            state.rival_hulls.remove(ship);
             state.sunk_ships.insert(*ship);
             state.sightings.remove(ship);
             if *ship == me {
@@ -378,5 +398,72 @@ mod tests {
         assert_eq!(seen.refusals, 1);
         assert_eq!(seen.retry_from, 10 + m.tuning.mooring_pause);
         assert_eq!(m.state.last_rejection, Some(Rejection::NoBerth));
+    }
+
+    #[test]
+    fn hit_saves_the_hull_of_a_rival_but_not_ours() {
+        let mut m = mem();
+        event(
+            &mut m,
+            3,
+            Event::Hit {
+                target: ShipId(1),
+                hull_left: 2,
+            },
+        );
+        event(
+            &mut m,
+            3,
+            Event::Hit {
+                target: ShipId(0),
+                hull_left: 1,
+            },
+        );
+        assert_eq!(m.state.rival_hulls.get(&ShipId(1)), Some(&2));
+        assert_eq!(m.state.rival_hulls.get(&ShipId(0)), None);
+    }
+
+    #[test]
+    fn struck_rock_takes_the_rock_damage_from_the_hull() {
+        let mut m = mem();
+        let params = *m.sea_map.params();
+        // unknown hull: we start from a full hull
+        event(&mut m, 3, Event::StruckRock { ship: ShipId(1) });
+        let after_one = params.hull_strength - params.rock_damage();
+        assert_eq!(m.state.rival_hulls.get(&ShipId(1)), Some(&after_one));
+        // a second rock never goes below 0
+        event(&mut m, 4, Event::StruckRock { ship: ShipId(1) });
+        assert_eq!(m.state.rival_hulls.get(&ShipId(1)), Some(&0));
+    }
+
+    #[test]
+    fn sunk_forgets_the_hull_of_the_rival() {
+        let mut m = mem();
+        m.state.rival_hulls.insert(ShipId(1), 1);
+        event(
+            &mut m,
+            3,
+            Event::Sunk {
+                ship: ShipId(1),
+                by: None,
+            },
+        );
+        assert!(m.state.rival_hulls.is_empty());
+    }
+
+    #[test]
+    fn against_the_wind_and_impossible_clue_do_not_panic() {
+        let mut m = mem();
+        on_round_result(&mut m, 3, &[], &[], Some(Rejection::AgainstTheWind));
+        assert_eq!(m.state.last_rejection, Some(Rejection::AgainstTheWind));
+
+        // a clue far from every candidate cell is ignored
+        let before = m.beliefs.candidates().len();
+        let far = Clue::Within {
+            centre: cell(40, 0),
+            radius: 0,
+        };
+        answer(&mut m, 4, IslandResponse::Respond(far));
+        assert_eq!(m.beliefs.candidates().len(), before);
     }
 }

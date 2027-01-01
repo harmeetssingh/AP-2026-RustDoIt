@@ -2,6 +2,7 @@
 
 pub mod captain;
 pub mod digger;
+pub mod gunner;
 pub mod navigator;
 
 use crate::bridge::stopwatch::Stopwatch;
@@ -25,6 +26,8 @@ pub enum Rule {
     Sprint,
     /// Try one of the few remaining candidate cells
     Dig,
+    /// A shot that surely sinks, while we wait at an island
+    SureShot,
     /// Handle mooring, clue requests, or waiting at an island
     AtIsland,
     /// Sail toward the next island
@@ -92,6 +95,13 @@ pub enum Reason {
         /// Estimated rounds
         round: u32,
     },
+    /// Shooting a rival that sinks with one shot
+    SureShot {
+        /// Target ship
+        target: ShipId,
+        /// hull before the shot
+        hull: u32,
+    },
     /// Nothing else to do
     Nothing,
 }
@@ -147,6 +157,8 @@ pub struct Crew {
     pub navigator: navigator::Navigator,
     /// Declares and digs
     pub digger: digger::Digger,
+    /// Shoots only when the shot surely sinks
+    pub gunner: gunner::Gunner,
 }
 
 impl Crew {
@@ -154,6 +166,7 @@ impl Crew {
     pub fn propose<T: Map>(&mut self, mem: &Memory<T>, ctx: &Context<'_>) -> Vec<Proposal> {
         let mut all = self.navigator.propose(mem, ctx);
         all.extend(self.digger.propose(mem, ctx));
+        all.extend(self.gunner.propose(mem, ctx));
         all
     }
 }

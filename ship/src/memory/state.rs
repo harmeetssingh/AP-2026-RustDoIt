@@ -63,6 +63,8 @@ pub struct State {
     pub sunk_ships: BTreeSet<ShipId>,
     /// Last ship that hit us
     pub hit_by: Option<(ShipId, Round)>,
+    /// Hull of the rivals, when we know it (from `Hit` and `StruckRock`)
+    pub rival_hulls: BTreeMap<ShipId, u32>,
     /// What we know of each island
     pub islands: BTreeMap<IslandId, IslandSeen>,
     /// Wait in progress
@@ -89,6 +91,7 @@ impl State {
             sightings: BTreeMap::new(),
             sunk_ships: BTreeSet::new(),
             hit_by: None,
+            rival_hulls: BTreeMap::new(),
             islands: BTreeMap::new(),
             wait: None,
             last_action: None,

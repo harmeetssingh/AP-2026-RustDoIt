@@ -33,6 +33,9 @@ pub fn phrase(reason: &Reason) -> String {
         Reason::ToIsland { island, round } => {
             format!("Sailing toward island {island:?} (~{round} rounds)")
         }
+        Reason::SureShot { target, hull } => {
+            format!("Ship {target:?} has only {hull} hull left: one shot and she sinks")
+        }
         Reason::Nothing => "No pressing objective: holding position safely".to_string(),
     }
 }
@@ -64,6 +67,10 @@ mod tests {
             Reason::ToIsland {
                 island: IslandId(4),
                 round: 6,
+            },
+            Reason::SureShot {
+                target: ShipId(5),
+                hull: 1,
             },
             Reason::Nothing,
         ];
