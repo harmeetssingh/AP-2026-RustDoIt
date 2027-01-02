@@ -169,7 +169,7 @@ impl Island for Broker {
         let weak_attemp = if h.received_weak {
             None
         } else {
-            self.weaken_clue(WEAKEN_STEP)
+            self.weaken_clue(WEAKEN_STEP).filter(|&weak| weak != self.clue)
         };
 
         let Some(entry) = self.history.get_mut(&ship) else {
