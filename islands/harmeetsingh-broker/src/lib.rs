@@ -40,6 +40,8 @@ struct ShipHistory {
     received_weak: bool,
     ///already have the full clue
     received_full: bool,
+    ///if the ship received the clue in the current moor
+    got_answer_this_visit: bool,
     ///rounds of mooring
     moor_rounds: Vec<Round>,
 }
@@ -114,6 +116,7 @@ impl Island for Broker {
         let entry = self.history.entry(ship).or_default();
         entry.visits = entry.visits.saturating_add(1);
         entry.current_wait = 0;
+        entry.got_answer_this_visit = false;
         entry.moor_rounds.push(self.round);
     }
 
@@ -144,7 +147,7 @@ impl Island for Broker {
         }
         let required = self.history.get(&ship).map_or(WEAK_WAIT, Self::required_wait_for);
         if let Some(entry) = self.history.get_mut(&ship) {
-            let early = entry.current_wait < required && !entry.received_full;
+            let early = entry.current_wait < required && !entry.received_full && !entry.got_answer_this_visit;
             if early {
                 entry.early_departures = entry.early_departures.saturating_add(1);
             }
@@ -153,6 +156,10 @@ impl Island for Broker {
     }
 
     fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
+        if !self.moored.contains(&ship) {
+            return IslandResponse::Refused;
+        }
+
         let Some(h) = self.history.get(&ship) else {
             return IslandResponse::Refused;
         };
@@ -178,10 +185,12 @@ impl Island for Broker {
 
         if let Some(weak_clue) = weak_attemp {
             entry.received_weak = true;
+            entry.got_answer_this_visit = true;
             entry.current_wait = 0;
             IslandResponse::Respond(weak_clue)
         } else {
             entry.received_full = true;
+            entry.got_answer_this_visit = true;
             IslandResponse::Respond(self.clue)
         }
     }
